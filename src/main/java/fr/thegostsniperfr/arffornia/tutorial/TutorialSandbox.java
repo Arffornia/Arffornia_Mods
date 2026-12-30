@@ -80,7 +80,7 @@ public final class TutorialSandbox {
      * them: clearing the target or taking another one would leave its next step with nothing to deliver.
      */
     public static boolean target(ServerPlayer player, @Nullable String milestoneKey) {
-        Optional<TutorialSession> session = Tutorials.sessionOf(player.getUUID());
+        Optional<TutorialSession> session = Tutorials.sessionOf(player.getUUID()).filter(playing -> playing.plot() != null);
         if (session.isEmpty()) {
             return false;
         }
@@ -97,7 +97,7 @@ public final class TutorialSandbox {
     }
 
     public static MilestoneResult deliver(ServerPlayer player, String milestoneKey) {
-        Optional<TutorialSession> session = Tutorials.sessionOf(player.getUUID());
+        Optional<TutorialSession> session = Tutorials.sessionOf(player.getUUID()).filter(playing -> playing.plot() != null);
         if (session.isEmpty()) {
             return MilestoneResult.NO_PROGRESSION;
         }

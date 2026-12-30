@@ -55,6 +55,11 @@ paths:
   the `arffornia:tutorial_editable` tag. Targeting and delivering in the dimension go to the session's sandbox
   (`TutorialSandbox`), never to the website; achievements ignore the dimension except `tutorial_completed`. The
   GameTest server has no data pack dimensions: `arffornia.tutorialDimension=minecraft:the_end` runs the plots in the End.
+- The rocket's island (`RocketIsland`, config `tutorial.rocketIslandVisits`, off by default): `/rocket` takes a player to one
+  shared copy of the tour's islet (`PlotLandmark`, row -2 of the tutorial dimension) and brings them back. It is not a
+  tutorial session: a visitor is whoever stands in that row with a `SavedInventory`, so the plot guards, the login and the
+  respawn give everything back. The way home is loaded before the teleport. Five minutes between two walks, never to come back. Never give a visitor an item: what they hold
+  is thrown away. `RocketIslandGameTests`; pictures: `make scene-gpu SCENE=rocket_island`.
 - `/tutorial` (`command/tutorial/TutorialCommand`): begin/leave/skip/invite+join/tips for players
   (`arffornia.tutorial.play`, `.invite`, everyone), `admin start|reset|status|plots|gate` (`.admin`, op 2) and
   `admin goto|template save|test` (`.author`, op 2); `/tutorial` alone opens the client menu. The tutorial gate (`tutorial/gate/`) is unbreakable,

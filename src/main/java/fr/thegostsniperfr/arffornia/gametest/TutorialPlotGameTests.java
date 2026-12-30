@@ -114,7 +114,7 @@ public final class TutorialPlotGameTests {
         return player;
     }
 
-    private static List<ItemStack> snapshot(ServerPlayer player) {
+    static List<ItemStack> snapshot(ServerPlayer player) {
         List<ItemStack> slots = new ArrayList<>();
         for (int i = 0; i < player.getInventory().getContainerSize(); i++) {
             slots.add(player.getInventory().getItem(i).copy());
@@ -122,7 +122,7 @@ public final class TutorialPlotGameTests {
         return slots;
     }
 
-    private static void assertSameInventory(GameTestHelper helper, List<ItemStack> expected, ServerPlayer player) {
+    static void assertSameInventory(GameTestHelper helper, List<ItemStack> expected, ServerPlayer player) {
         for (int i = 0; i < expected.size(); i++) {
             ItemStack actual = player.getInventory().getItem(i);
             helper.assertTrue(ItemStack.matches(expected.get(i), actual), "slot " + i + ": expected " + expected.get(i) + ", got " + actual);

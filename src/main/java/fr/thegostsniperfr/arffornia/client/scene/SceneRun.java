@@ -26,6 +26,7 @@ import fr.thegostsniperfr.arffornia.scene.FarLaunchScene;
 import fr.thegostsniperfr.arffornia.scene.GuideLabelsScene;
 import fr.thegostsniperfr.arffornia.scene.SceneBuilder;
 import fr.thegostsniperfr.arffornia.scene.SceneBuilder.Shot;
+import fr.thegostsniperfr.arffornia.tutorial.TutorialDimension;
 import net.minecraft.Util;
 import net.minecraft.client.CameraType;
 import net.minecraft.client.Minecraft;
@@ -365,7 +366,7 @@ public final class SceneRun {
             shot.setup().accept(server);
             ServerPlayer player = server.getPlayerList().getPlayers().getFirst();
             float[] rotation = rotation(shot);
-            player.teleportTo(server.overworld(), shot.eye().x, shot.eye().y - player.getEyeHeight(), shot.eye().z, rotation[0], rotation[1]);
+            player.teleportTo(TutorialDimension.isIn(player) ? player.serverLevel() : server.overworld(), shot.eye().x, shot.eye().y - player.getEyeHeight(), shot.eye().z, rotation[0], rotation[1]);
             if (!shot.name().endsWith(Shot.OPENING_SUFFIX)) {
                 shot.openMenu().ifPresent(pos -> openMenu(server, pos));
             }

@@ -897,7 +897,7 @@
   "gui.arffornia.tutorial.friend.declined": "%s said no this time.",
   "gui.arffornia.tutorial.friend.failed": "The team could not be joined. Ask the team owner to invite you.",
   "gui.arffornia.tutorial.friend.joined": "%s joined your team.",
-  "gui.arffornia.tutorial.friend.in_tutorial": "%s is in a tutorial. Try again when they are back.",
+  "gui.arffornia.tutorial.friend.in_tutorial": "You can join %s when you are both out of the tutorial. A card will offer it.",
   "gui.arffornia.tutorial.friend.not_officer": "%s cannot let players into their team. Ask its owner or an officer.",
   "gui.arffornia.tutorial.friend.too_soon": "You asked %s a moment ago. Try again in a few minutes.",
   "gui.arffornia.tutorial.friend.teleport_over": "This teleport offer is over.",

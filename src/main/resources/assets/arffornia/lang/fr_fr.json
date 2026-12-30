@@ -897,7 +897,7 @@
   "gui.arffornia.tutorial.friend.declined": "%s a dit non cette fois.",
   "gui.arffornia.tutorial.friend.failed": "L'équipe n'a pas pu être rejointe. Demande au chef de l'équipe de t'inviter.",
   "gui.arffornia.tutorial.friend.joined": "%s a rejoint ton équipe.",
-  "gui.arffornia.tutorial.friend.in_tutorial": "%s est dans un tutoriel. Réessaie quand il revient.",
+  "gui.arffornia.tutorial.friend.in_tutorial": "Tu pourras rejoindre %s quand vous serez tous les deux sortis du tutoriel. Une carte te le proposera.",
   "gui.arffornia.tutorial.friend.not_officer": "%s ne peut pas faire entrer de joueur dans son équipe. Demande au chef ou à un officier.",
   "gui.arffornia.tutorial.friend.too_soon": "Tu viens de demander à %s. Réessaie dans quelques minutes.",
   "gui.arffornia.tutorial.friend.teleport_over": "Cette offre de téléportation est terminée.",

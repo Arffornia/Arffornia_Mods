@@ -21,6 +21,7 @@ import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.NbtIo;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.server.players.ServerOpListEntry;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.item.ItemStack;
@@ -204,7 +205,8 @@ public final class RocketIslandGameTests {
         ServerPlayer player = standing(helper);
         Before before = Before.of(player);
         go(helper, player);
-        player.server.getPlayerList().op(player.getGameProfile());
+        // The test server gives a new operator no level.
+        player.server.getPlayerList().getOps().add(new ServerOpListEntry(player.getGameProfile(), 4, false));
         player.setGameMode(GameType.CREATIVE);
         player.teleportTo(helper.getLevel(), before.at().x + 3, before.at().y, before.at().z, 0, 0);
         helper.assertTrue(!TutorialDimension.isIn(player), "left with a teleport of their own");

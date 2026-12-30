@@ -288,6 +288,11 @@ public final class PlotAllocator implements TutorialSpaces {
         if (goHome) {
             Progressions.sendCachedState(player);
         }
+        Plot plot = plotOf(session);
+        List<ServerPlayer> staying = session.ended() ? List.of() : session.online(server).stream().filter(member -> member != player).toList();
+        if (plot != null && !staying.isEmpty()) {
+            server.getStructureManager().get(plot.template).ifPresent(template -> PlotMarkers.refill(plot.level(), plot.origin, template, session, staying));
+        }
     }
 
     @Override

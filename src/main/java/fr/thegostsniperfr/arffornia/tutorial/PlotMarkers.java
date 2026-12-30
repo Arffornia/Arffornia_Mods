@@ -14,6 +14,7 @@ import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.item.DyeColor;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
@@ -40,6 +41,7 @@ import java.util.Map;
 import java.util.Optional;
 import java.util.function.BiConsumer;
 import java.util.function.Consumer;
+import java.util.stream.Stream;
 
 /**
  * Data structure blocks of a plot template, replaced when the plot is pasted. Their metadata:
@@ -90,6 +92,30 @@ public final class PlotMarkers {
             }
         }
         groups.accept(Map.copyOf(found));
+    }
+
+    /** A member left, maybe with what the plot's barrels held: whoever stays finds there what their next steps still take. */
+    static void refill(ServerLevel level, BlockPos origin, StructureTemplate template, TutorialSession session, List<ServerPlayer> staying) {
+        for (StructureTemplate.StructureBlockInfo info : template.filterBlocks(origin, new StructurePlaceSettings(), Blocks.STRUCTURE_BLOCK)) {
+            String metadata = info.nbt() == null ? "" : info.nbt().getString("metadata").trim();
+            String value = metadata.substring(metadata.indexOf(':') + 1);
+            if (metadata.startsWith("ingredients:")) {
+                ResourceLocation item = ResourceLocation.parse(value);
+                boolean isAtHand = staying.stream().anyMatch(member -> HeldItems.coversRecipe(member, item)
+                        || HeldItems.count(member, stack -> BuiltInRegistries.ITEM.getKey(stack.getItem()).equals(item)) > 0);
+                if (!isAtHand && isStillAsked(session, value)) {
+                    barrel(level, info.pos(), ingredientsOf(level, item));
+                }
+            } else if (metadata.startsWith("deliver:") && !HeldItems.coversDelivery(staying.getFirst(), value) && isStillAsked(session, value)) {
+                barrel(level, info.pos(), SandboxMilestones.get(value).map(SandboxMilestones.Milestone::deliver).orElse(List.of()));
+            }
+        }
+    }
+
+    /** Whether the present step or a later one ends on this block, item or milestone. */
+    private static boolean isStillAsked(TutorialSession session, String id) {
+        return session.def().steps().stream().skip(session.stepIndex()).map(step -> step.completeWhen().args())
+                .anyMatch(args -> Stream.of("block", "item", "milestone").anyMatch(key -> args.has(key) && args.get(key).getAsString().equals(id)));
     }
 
     static BlockPos offset(String value) {

@@ -9,6 +9,8 @@ import fr.thegostsniperfr.arffornia.tutorial.telemetry.TutorialTelemetry;
 import fr.thegostsniperfr.arffornia.command.tutorial.TutorialCommand;
 import fr.thegostsniperfr.arffornia.tutorial.gate.GateCountdowns;
 import fr.thegostsniperfr.arffornia.progression.ModAttachments;
+import fr.thegostsniperfr.arffornia.util.Permissions;
+import net.minecraft.commands.Commands;
 import net.minecraft.server.level.ServerPlayer;
 import net.neoforged.bus.api.EventPriority;
 import net.neoforged.bus.api.SubscribeEvent;
@@ -20,6 +22,7 @@ import net.neoforged.neoforge.event.server.ServerStartedEvent;
 import net.neoforged.neoforge.event.server.ServerStoppedEvent;
 import net.neoforged.neoforge.event.server.ServerStoppingEvent;
 import net.neoforged.neoforge.event.tick.ServerTickEvent;
+import net.neoforged.neoforge.server.permission.PermissionAPI;
 
 /** The tutorial engine's lifecycle: data pack reload, ticks, login, logout and server stop. */
 @EventBusSubscriber(modid = Arffornia.MODID)
@@ -38,6 +41,7 @@ public final class TutorialEvents {
         Tutorials.addHooks(TutorialUi.INSTANCE);
         Tutorials.addHooks(TutorialWorldHooks.INSTANCE);
         Tutorials.addHooks(TutorialTelemetry.INSTANCE);
+        Tutorials.addHooks(RocketIsland.INSTANCE);
         TutorialTelemetry.start(event.getServer(), ProgressionBackends.isFake()
                 ? new InMemoryTutorialTelemetryClient()
                 : new HttpTutorialTelemetryClient(ArfforniaApiService.getInstance().http(), Arffornia.LOGGER));
@@ -51,6 +55,10 @@ public final class TutorialEvents {
     @SubscribeEvent
     public static void onRegisterCommands(RegisterCommandsEvent event) {
         TutorialCommand.register(event.getDispatcher());
+        event.getDispatcher().register(Commands.literal(RocketIsland.COMMAND)
+                .requires(source -> source.getPlayer() != null && RocketIsland.isOpen()
+                        && PermissionAPI.getPermission(source.getPlayer(), Permissions.TUTORIAL_PLAY))
+                .executes(context -> RocketIsland.toggle(context.getSource().getPlayerOrException())));
     }
 
     @SubscribeEvent
@@ -59,6 +67,7 @@ public final class TutorialEvents {
         TutorialTelemetry.tick(event.getServer());
         TutorialBot.tick(event.getServer());
         PlotAllocator.current().ifPresent(PlotAllocator::tick);
+        RocketIsland.tick(event.getServer());
         GateCountdowns.tick(event.getServer());
     }
 
@@ -85,12 +94,14 @@ public final class TutorialEvents {
             TutorialUi.onLogout(player.getUUID());
             TutorialFriends.forget(player.getUUID());
             Tutorials.onLogout(player);
+            RocketIsland.onLogout(player);
         }
     }
 
     @SubscribeEvent
     public static void onServerStopping(ServerStoppingEvent event) {
         Tutorials.onServerStopping(event.getServer());
+        RocketIsland.onServerStopping(event.getServer());
         PlotAllocator.shutdown();
     }
 }

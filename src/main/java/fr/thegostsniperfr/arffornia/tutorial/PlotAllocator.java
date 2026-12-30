@@ -283,11 +283,18 @@ public final class PlotAllocator implements TutorialSpaces {
 
     @Override
     public void exit(TutorialSession session, ServerPlayer player, boolean goHome) {
-        closeMenus(player);
-        restore(player, goHome);
         if (goHome) {
-            Progressions.sendCachedState(player);
+            sendHome(player);
+        } else {
+            closeMenus(player);
+            restore(player, false);
         }
+    }
+
+    static void sendHome(ServerPlayer player) {
+        closeMenus(player);
+        restore(player, true);
+        Progressions.sendCachedState(player);
     }
 
     @Override
@@ -721,18 +728,22 @@ public final class PlotAllocator implements TutorialSpaces {
 
     /** The save is written before the swap, and never over an older save that was not given back yet. */
     private void moveIn(Plot plot, ServerPlayer player) {
+        swapInventory(player, "plot " + plot.index);
+        teleport(player, level(), plot.spawn.getX() + 0.5, plot.spawn.getY(), plot.spawn.getZ() + 0.5,
+                Float.isNaN(plot.spawnYaw) ? player.getYRot() : plot.spawnYaw, Float.isNaN(plot.spawnYaw) ? player.getXRot() : 10f);
+    }
+
+    static void swapInventory(ServerPlayer player, String destination) {
         closeMenus(player);
         TutorialState state = player.getData(ModAttachments.TUTORIALS);
         if (state.savedInventory().filter(SavedInventory::hasItems).isEmpty()) {
             SavedInventory saved = SavedInventory.capture(player);
             player.setData(ModAttachments.TUTORIALS, state.withSaved(Optional.of(saved)));
-            Arffornia.LOGGER.info("Tutorial: saved {} item stacks and {} XP levels of {} before plot {}", saved.itemStacks(), player.experienceLevel,
-                    player.getName().getString(), plot.index);
+            Arffornia.LOGGER.info("Tutorial: saved {} item stacks and {} XP levels of {} before {}", saved.itemStacks(), player.experienceLevel,
+                    player.getName().getString(), destination);
         }
         SavedInventory.strip(player);
         player.inventoryMenu.broadcastChanges();
-        teleport(player, level(), plot.spawn.getX() + 0.5, plot.spawn.getY(), plot.spawn.getZ() + 0.5,
-                Float.isNaN(plot.spawnYaw) ? player.getYRot() : plot.spawnYaw, Float.isNaN(plot.spawnYaw) ? player.getXRot() : 10f);
     }
 
     /**
@@ -749,6 +760,10 @@ public final class PlotAllocator implements TutorialSpaces {
      * were and forgets the save; otherwise the way home is kept for the next login.
      */
     public static void restore(ServerPlayer player, boolean goHome) {
+        if (player.isDeadOrDying()) {
+            // The respawn throws a dead player's inventory away: it gives the save back itself, even after a disconnect.
+            return;
+        }
         TutorialState state = player.getData(ModAttachments.TUTORIALS);
         Optional<SavedInventory> saved = state.savedInventory();
         if (saved.isEmpty()) {

@@ -36,6 +36,10 @@ public final class TutorialDimension {
 
     /** A plot swaps the inventory out and puts it back on exit, so nothing given there may stay there. */
     public static boolean hasPlotInventory(ServerPlayer player) {
-        return isIn(player) || player.getData(ModAttachments.TUTORIALS).savedInventory().isPresent();
+        return isIn(player) || hasSavedInventory(player);
+    }
+
+    static boolean hasSavedInventory(ServerPlayer player) {
+        return player.getData(ModAttachments.TUTORIALS).savedInventory().isPresent();
     }
 }

@@ -39,6 +39,7 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.Set;
 import java.util.function.BiConsumer;
 import java.util.function.Consumer;
 import java.util.stream.Stream;
@@ -112,10 +113,11 @@ public final class PlotMarkers {
         }
     }
 
-    /** Whether the present step or a later one ends on this block, item or milestone. */
+    /** Whether the present step or a later one makes, places or delivers this; a click on a placed block takes nothing. */
     private static boolean isStillAsked(TutorialSession session, String id) {
-        return session.def().steps().stream().skip(session.stepIndex()).map(step -> step.completeWhen().args())
-                .anyMatch(args -> Stream.of("block", "item", "milestone").anyMatch(key -> args.has(key) && args.get(key).getAsString().equals(id)));
+        return session.def().steps().stream().skip(session.stepIndex()).map(TutorialStep::completeWhen)
+                .filter(when -> Set.of("item_crafted", "place_block", "milestone_delivered").contains(when.trigger()))
+                .anyMatch(when -> Stream.of("block", "item", "milestone").anyMatch(key -> when.args().has(key) && when.args().get(key).getAsString().equals(id)));
     }
 
     static BlockPos offset(String value) {
@@ -223,8 +225,10 @@ public final class PlotMarkers {
             int slot = 0;
             for (ItemStack stack : contents) {
                 ItemStack rest = stack.copy();
-                while (!rest.isEmpty() && slot < barrel.getContainerSize()) {
-                    barrel.setItem(slot++, rest.split(rest.getMaxStackSize()));
+                for (; !rest.isEmpty() && slot < barrel.getContainerSize(); slot++) {
+                    if (barrel.getItem(slot).isEmpty()) {
+                        barrel.setItem(slot, rest.split(rest.getMaxStackSize()));
+                    }
                 }
             }
         }

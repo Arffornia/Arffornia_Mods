@@ -507,10 +507,15 @@ public final class Tutorials {
         TutorialActions.run(step.onEnter(), session, members);
         TutorialRoute.show(session, members, server);
         members.forEach(member -> HOOKS.forEach(h -> h.stepEntered(session, member, step)));
-        if (!step.skipIf().isEmpty() && session.stepIndex() == index && !session.ended()
-                && members.stream().anyMatch(member -> Conditions.all(step.skipIf(), session.def().key(), context(member)))) {
+        if (session.stepIndex() == index && !session.ended() && isAlreadyDone(session, server)) {
             completeStep(session, false, server);
         }
+    }
+
+    private static boolean isAlreadyDone(TutorialSession session, MinecraftServer server) {
+        TutorialStep step = session.step();
+        return !step.skipIf().isEmpty()
+                && session.online(server).stream().anyMatch(member -> Conditions.all(step.skipIf(), session.def().key(), context(member)));
     }
 
     private static void completeStep(TutorialSession session, boolean skipped, MinecraftServer server) {
@@ -648,6 +653,11 @@ public final class Tutorials {
         }
         for (TutorialSession session : sessions()) {
             if (session.ended()) {
+                continue;
+            }
+            // In the world a teammate can do the step, and what they did fires no trigger for this player.
+            if (session.plot() == null && isAlreadyDone(session, server)) {
+                completeStep(session, false, server);
                 continue;
             }
             TutorialRoute.follow(session, server);

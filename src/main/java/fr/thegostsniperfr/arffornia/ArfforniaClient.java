@@ -102,7 +102,8 @@ public class ArfforniaClient {
 
     @SubscribeEvent
     public static void onRegisterParticleProviders(RegisterParticleProvidersEvent event) {
-        event.registerSpriteSet(ModParticles.KILN_SMOKE.get(), KilnSmokeParticle.Provider::new);
+        event.registerSpriteSet(ModParticles.KILN_SMOKE.get(), KilnSmokeParticle.Provider::kiln);
+        event.registerSpriteSet(ModParticles.SMELTER_SMOKE.get(), KilnSmokeParticle.Provider::smelter);
     }
 
     @SubscribeEvent

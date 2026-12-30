@@ -4,6 +4,7 @@ import com.mojang.serialization.MapCodec;
 import fr.thegostsniperfr.arffornia.multiblock.MultiblockMachineBlockEntity;
 import fr.thegostsniperfr.arffornia.multiblock.MultiblockMasterBlock;
 import fr.thegostsniperfr.arffornia.multiblock.PortKind;
+import fr.thegostsniperfr.arffornia.particle.ModParticles;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.util.RandomSource;
@@ -12,6 +13,8 @@ import net.minecraft.world.level.block.BaseEntityBlock;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.SoundType;
 import net.minecraft.world.level.block.entity.BlockEntity;
+import net.minecraft.world.level.block.entity.BlockEntityTicker;
+import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.StateDefinition;
 import net.minecraft.world.level.block.state.properties.BlockStateProperties;
@@ -21,6 +24,7 @@ import net.minecraft.world.level.material.PushReaction;
 import net.minecraft.world.phys.Vec3;
 import net.minecraft.world.phys.shapes.Shapes;
 import net.minecraft.world.phys.shapes.VoxelShape;
+import org.jetbrains.annotations.Nullable;
 
 import java.util.Set;
 
@@ -28,6 +32,8 @@ import java.util.Set;
 public class SmelterBlock extends MultiblockMasterBlock {
     public static final MapCodec<SmelterBlock> CODEC = simpleCodec(SmelterBlock::new);
     public static final BooleanProperty LIT = BlockStateProperties.LIT;
+    private static final int PUFF_TICKS = 3;
+    public static final double PUFF_SPEED = 0.085;
     private static final VoxelShape HEARTH = Block.box(0, 0, 0, 16, 3, 16);
 
     public SmelterBlock(Properties properties) {
@@ -62,13 +68,29 @@ public class SmelterBlock extends MultiblockMasterBlock {
         return CODEC;
     }
 
-    /** Smoke from the chimney and sparks between the bars of the firebox while the fire burns. */
+    /** The smoke does not wait for {@link #animateTick}, which reaches a block about once a second at 12 blocks and never past 32. */
+    @Nullable
+    @Override
+    public <T extends BlockEntity> BlockEntityTicker<T> getTicker(Level level, BlockState state, BlockEntityType<T> type) {
+        return !level.isClientSide() ? super.getTicker(level, state, type) : (tickLevel, pos, tickState, blockEntity) -> {
+            if (tickLevel.getGameTime() % PUFF_TICKS == 0 && blockEntity instanceof MultiblockMachineBlockEntity machine && machine.burning()) {
+                puff(tickLevel, machine.modelPoint(17, 48.5, -17));
+            }
+        };
+    }
+
+    private static void puff(Level level, Vec3 chimney) {
+        RandomSource random = level.getRandom();
+        level.addAlwaysVisibleParticle(ModParticles.SMELTER_SMOKE.get(), true, chimney.x + random.nextGaussian() * 0.04, chimney.y,
+                chimney.z + random.nextGaussian() * 0.04, 0.0, PUFF_SPEED + random.nextDouble() * 0.015, 0.0);
+    }
+
+    /** Sparks between the bars of the firebox while the fire burns. */
     @Override
     public void animateTick(BlockState state, Level level, BlockPos pos, RandomSource random) {
         if (!(level.getBlockEntity(pos) instanceof MultiblockMachineBlockEntity machine) || !machine.burning()) {
             return;
         }
-        smoke(level, random, machine.modelPoint(17, 48.5, -17));
         if (random.nextInt(4) == 0) {
             Vec3 mouth = machine.modelPoint((random.nextDouble() - 0.5) * 8, 8, 21);
             level.addParticle(ParticleTypes.SMALL_FLAME, mouth.x, mouth.y, mouth.z, 0.0, 0.01, 0.0);

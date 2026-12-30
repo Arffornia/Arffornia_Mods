@@ -427,6 +427,37 @@ public final class TutorialContentGameTests {
     }
 
     @GameTest(template = "platform")
+    public static void thePauseMenuSaysOnceWhereTheSettingsAre(GameTestHelper helper) {
+        ServerPlayer player = playerOn(helper);
+
+        Tutorials.clientReport(player, TriggerEvent.of("screen_opened", Map.of("screen", "inventory")));
+        boolean wasEarly = player.getData(ModAttachments.TUTORIALS).tipSeen(tip("settings"));
+        Tutorials.clientReport(player, TriggerEvent.of("screen_opened", Map.of("screen", "pause")));
+        Tutorials.clientReport(player, TriggerEvent.of("screen_opened", Map.of("screen", "pause")));
+
+        List<String> log = player.getData(ModAttachments.TUTORIALS).tipsLog();
+        leaveServer(player);
+        helper.assertTrue(!wasEarly, "another screen says nothing about the settings");
+        helper.assertTrue(log.equals(List.of(tip("settings"))), "the settings tip once, got " + log);
+        helper.succeed();
+    }
+
+    @GameTest(template = "platform")
+    public static void theZoomTipWaitsForThePlayerToTravel(GameTestHelper helper) {
+        ServerPlayer player = playerOn(helper);
+
+        TriggerBus.fire(player, TriggerEvent.of("biomes_explored", Map.of("value", 1)));
+        boolean wasEarly = player.getData(ModAttachments.TUTORIALS).tipSeen(tip("zoom"));
+        TriggerBus.fire(player, TriggerEvent.of("biomes_explored", Map.of("value", 2)));
+        boolean isSeen = player.getData(ModAttachments.TUTORIALS).tipSeen(tip("zoom"));
+
+        leaveServer(player);
+        helper.assertTrue(!wasEarly, "not in the biome the player starts in");
+        helper.assertTrue(isSeen, "in the next one");
+        helper.succeed();
+    }
+
+    @GameTest(template = "platform")
     public static void onlyAnotherTeamsLandSaysItIsProtected(GameTestHelper helper) {
         ServerPlayer player = playerOn(helper);
 

@@ -32,7 +32,7 @@ recipe banning, shop/vote rewards, FTB Teams sync, in-game progression viewer (w
 | `src/main/templates/META-INF/neoforge.mods.toml` | Mod metadata (expanded from `gradle.properties`) |
 | `earlywindow/` | Gradle subproject: spec 007 early loading window (own jar, no Minecraft classes) |
 | `tools/` | Zone builder, gui-lint, token/font/key generators, scene and screen helpers |
-| `.github/workflows/` | `ci.yml` (PR build), `build.yml` (tag release), `prerelease.yml` (`edge`, `pr-<n>`), `promote-beta.yml` (by hand: a tested `edge` becomes `beta`, which the private beta installs), `security.yml`, `ui-tests.yml`, `gametest.yml`, `ingame-gates.yml` (gui-lint), `playthrough.yml` (tutorial playthroughs, every PR), `perf.yml` (spec 032 benchmark and budgets) |
+| `.github/workflows/` | `ci.yml` (PR build), `build.yml` (tag release), `prerelease.yml` (`edge`, `pr-<n>`), `promote-beta.yml` (by hand: a tested `edge` becomes the `beta` pre-release; the private beta still installs `edge` until infra#234 is merged), `security.yml`, `ui-tests.yml`, `gametest.yml`, `ingame-gates.yml` (gui-lint), `playthrough.yml` (tutorial playthroughs, every PR), `perf.yml` (spec 032 benchmark and budgets) |
 
 ## Commands
 - `make check` (= `./gradlew build`), `make test`, `make gametest` (`runGameTestServer`), `make data`, `make run-client`.

@@ -24,6 +24,7 @@ import fr.thegostsniperfr.arffornia.scene.ChoiceScene;
 import fr.thegostsniperfr.arffornia.scene.CosmeticsScene;
 import fr.thegostsniperfr.arffornia.scene.FarLaunchScene;
 import fr.thegostsniperfr.arffornia.scene.GuideLabelsScene;
+import fr.thegostsniperfr.arffornia.scene.MachineLifeScene;
 import fr.thegostsniperfr.arffornia.scene.SceneBuilder;
 import fr.thegostsniperfr.arffornia.scene.SceneBuilder.Shot;
 import fr.thegostsniperfr.arffornia.tutorial.TutorialDimension;
@@ -360,6 +361,10 @@ public final class SceneRun {
             setGuiScale(mc, 3);
             MultiblockHologram.pin(GuideLabelsScene.trigger(shot));
             mc.player.getInventory().selected = GuideLabelsScene.slot(shot);
+        }
+        if (System.getProperty(PROPERTY).equals("machine_signs")) {
+            setGuiScale(mc, 3);
+            MultiblockHologram.pin(MachineLifeScene.signed(shot));
         }
         ElevatorPreview.pin(SceneBuilder.elevatorPreviewSite(shot).orElse(null), Direction.NORTH);
         server.execute(() -> {

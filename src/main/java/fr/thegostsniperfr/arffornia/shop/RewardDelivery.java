@@ -142,11 +142,15 @@ public final class RewardDelivery {
 
     /**
      * Gives a reward decided on this server, such as a tutorial's; a website reward goes through {@link RewardHandler}.
-     * What does not fit goes to the {@link LootStash}, never to the ground.
+     * What does not fit, or would be thrown away with a borrowed inventory, goes to the {@link LootStash}, never to the ground.
      */
     public void deliver(ServerPlayer player, PendingReward reward, Prepared prepared) {
-        List<ItemStack> leftovers = InventoryRoom.give(player.getInventory(), prepared.stacks());
-        if (!leftovers.isEmpty()) {
+        boolean isKept = LootStash.keepsWhatTheyAreGiven(player);
+        List<ItemStack> leftovers = isKept ? InventoryRoom.give(player.getInventory(), prepared.stacks()) : prepared.stacks();
+        if (!isKept && !leftovers.isEmpty()) {
+            LootStash.add(player, leftovers);
+            Arffornia.LOGGER.info("Reward {} for {}: {} wait in the stash until their own inventory is back", reward.id(), player.getName().getString(), leftovers);
+        } else if (!leftovers.isEmpty()) {
             LootStash.add(player, leftovers);
             Arffornia.LOGGER.warn("Reward {} for {}: {} did not fit and wait in the stash", reward.id(), player.getName().getString(), leftovers);
             player.sendSystemMessage(Component.translatable("chat.arffornia.rewards.stashed", InventoryRoom.slotsFor(leftovers),

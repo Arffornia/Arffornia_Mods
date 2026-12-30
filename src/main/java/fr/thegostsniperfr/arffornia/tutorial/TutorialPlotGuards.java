@@ -5,6 +5,7 @@ import fr.thegostsniperfr.arffornia.config.TutorialConfig;
 import fr.thegostsniperfr.arffornia.progression.ModAttachments;
 import fr.thegostsniperfr.arffornia.shop.LootStash;
 import fr.thegostsniperfr.arffornia.trigger.TriggerEvents;
+import fr.thegostsniperfr.arffornia.util.ServerLang;
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.registries.BuiltInRegistries;
@@ -46,7 +47,7 @@ public final class TutorialPlotGuards {
     private TutorialPlotGuards() {
     }
 
-    private static boolean isAuthor(Player player) {
+    static boolean isAuthor(Player player) {
         return player.hasPermissions(2) && (player.isCreative() || player.isSpectator());
     }
 
@@ -79,7 +80,9 @@ public final class TutorialPlotGuards {
         String root = event.getParseResults().getContext().getNodes().getFirst().getNode().getName();
         if (TutorialConfig.BLOCKED_COMMANDS.get().contains(root)) {
             event.setCanceled(true);
-            player.sendSystemMessage(Component.translatable("chat.arffornia.tutorial.command_blocked", "/" + root).withStyle(ChatFormatting.RED));
+            player.sendSystemMessage(RocketIsland.isOn(player)
+                    ? ServerLang.translatable("chat.arffornia.island.command_blocked", "/" + root, "/" + RocketIsland.COMMAND).withStyle(ChatFormatting.RED)
+                    : Component.translatable("chat.arffornia.tutorial.command_blocked", "/" + root).withStyle(ChatFormatting.RED));
         }
     }
 
@@ -87,6 +90,14 @@ public final class TutorialPlotGuards {
     public static void onRightClickBlock(PlayerInteractEvent.RightClickBlock event) {
         if (TutorialDimension.isIn(event.getEntity()) && !isAuthor(event.getEntity())
                 && event.getLevel().getBlockState(event.getPos()).getBlock() instanceof EnderChestBlock) {
+            event.setCanceled(true);
+        }
+    }
+
+    /** The island's launch post belongs to nobody, so its screen has nothing to say to a visitor. */
+    @SubscribeEvent(priority = EventPriority.HIGHEST)
+    public static void onUseIsland(PlayerInteractEvent.RightClickBlock event) {
+        if (event.getEntity() instanceof ServerPlayer player && RocketIsland.isOn(player) && !isAuthor(player)) {
             event.setCanceled(true);
         }
     }
@@ -143,7 +154,8 @@ public final class TutorialPlotGuards {
     @SubscribeEvent(priority = EventPriority.HIGH)
     public static void onPlace(BlockEvent.EntityPlaceEvent event) {
         if (event.getEntity() != null && TutorialDimension.isIn(event.getEntity())
-                && !(event.getEntity() instanceof Player player && isAuthor(player)) && !editable(event.getPlacedBlock())) {
+                && !(event.getEntity() instanceof Player player && isAuthor(player))
+                && (!editable(event.getPlacedBlock()) || event.getEntity() instanceof ServerPlayer visitor && RocketIsland.isOn(visitor))) {
             event.setCanceled(true);
         }
     }
@@ -209,9 +221,15 @@ public final class TutorialPlotGuards {
     @SubscribeEvent(priority = EventPriority.HIGHEST)
     public static void onRespawn(PlayerEvent.PlayerRespawnEvent event) {
         if (event.getEntity() instanceof ServerPlayer player && player.getData(ModAttachments.TUTORIALS).savedInventory().isPresent()) {
-            if (!Tutorials.leave(player, TutorialHooks.LeaveReason.LEAVE)) {
+            if (Tutorials.sessionOf(player.getUUID()).filter(session -> session.def().space().isInstanced()).isPresent()) {
+                Tutorials.leave(player, TutorialHooks.LeaveReason.LEAVE);
+            }
+            // Out of the room already, maybe with a tutorial of the world begun since: the save still waits.
+            if (player.getData(ModAttachments.TUTORIALS).savedInventory().isPresent()) {
                 PlotAllocator.restore(player, true);
             }
+            // A respawn is no change of dimension for the game.
+            TutorialFriends.cameHome(player);
         }
     }
 }

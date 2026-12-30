@@ -17,6 +17,7 @@ import fr.thegostsniperfr.arffornia.block.spaceelevator.NoyauPort;
 import fr.thegostsniperfr.arffornia.block.spaceelevator.SiteLand;
 import fr.thegostsniperfr.arffornia.block.spaceelevator.SiteWakeUps;
 import fr.thegostsniperfr.arffornia.block.spaceelevator.SpaceElevator;
+import fr.thegostsniperfr.arffornia.block.spaceelevator.PartLook;
 import fr.thegostsniperfr.arffornia.block.spaceelevator.QuayIntake;
 import fr.thegostsniperfr.arffornia.block.spaceelevator.SpaceElevatorPartBlock;
 import fr.thegostsniperfr.arffornia.block.spaceelevator.Want;
@@ -366,14 +367,15 @@ public class SpaceElevatorBlockEntity extends BlockEntity implements Progression
         return loading > 0 ? LaunchState.in(LaunchState.Kind.LOADING, loading) : LaunchState.of(LaunchState.Kind.READY);
     }
 
-    /** The flight as it is now goes to the clients, and this block is called back at its end. */
+    /** The flight as it is now goes to the clients, and this block is called back when the rocket is down again and at the end. */
     public void flightChanged() {
         if (level instanceof ServerLevel server) {
             RocketShow show = pad.show();
             if (show != null && !show.holding() && !show.isOver(server.getGameTime())) {
                 // A second tick for the same block is dropped while one is pending, and the end can move earlier.
                 server.getBlockTicks().clearArea(new BoundingBox(worldPosition));
-                server.scheduleTick(worldPosition, getBlockState().getBlock(), (int) Math.max(1, show.endTick() - server.getGameTime()));
+                long next = server.getGameTime() < show.seatedTick() ? show.seatedTick() : show.endTick();
+                server.scheduleTick(worldPosition, getBlockState().getBlock(), (int) Math.max(1, next - server.getGameTime()));
             }
             // A held flight has no end, so a far client would keep it in the sky for good.
             if (show != null && !show.holding() && !show.equals(toldShow) && !show.isOver(server.getGameTime())) {
@@ -415,7 +417,7 @@ public class SpaceElevatorBlockEntity extends BlockEntity implements Progression
                 .anyMatch(mate -> mate.level() == level && mate.distanceToSqr(Vec3.atCenterOf(worldPosition)) < PICK_UP_WITHIN * PICK_UP_WITHIN);
     }
 
-    /** The end of a flight, or just after loading. Asked again when it comes too early: a flight can grow on the way. */
+    /** The rocket down again, the end of a flight, or just after loading. Asked again when it comes too early: a flight can grow on the way. */
     public void tick() {
         if (!(level instanceof ServerLevel server)) {
             return;
@@ -431,6 +433,7 @@ public class SpaceElevatorBlockEntity extends BlockEntity implements Progression
         }
         if (phase >= ElevatorPhases.LAST) {
             openStage(server).ifPresent(pad::stageWas);
+            clearThePad(server);
         }
         if (pad.isBusy(server.getGameTime()) || flyForTheStage(server) == RocketPad.Opening.LEAVES) {
             flightChanged();
@@ -440,6 +443,16 @@ public class SpaceElevatorBlockEntity extends BlockEntity implements Progression
         // Asked again: the site may just have grown towards ground that is not there.
         justLoaded &= !isGroundSeen(server);
         refreshQuay();
+    }
+
+    /** The rocket is a wall again once it is back: whoever walked onto its pad meanwhile would be shut inside. It does not wait for who has no spot. */
+    private void clearThePad(ServerLevel server) {
+        if (!pad.isRocketThere(server.getGameTime())) {
+            return;
+        }
+        List<ElevatorLayout.Cell> hull = ElevatorLayout.upTo(pad.level(), ElevatorPhases.LAST).stream().filter(cell -> cell.look() == PartLook.HULL).toList();
+        ElevatorClearance.apply(ElevatorClearance.plan(server, worldPosition, facing(), pad.level(), hull))
+                .forEach(player -> player.displayClientMessage(Component.translatable("chat.arffornia.rocket.moved_off_pad"), true));
     }
 
     /** Not the tower behind a tutorial plot, nor a plot's own post: those are drawn, or stand alone, without a site. */

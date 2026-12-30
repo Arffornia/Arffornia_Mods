@@ -11,6 +11,7 @@ import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.item.ItemStack;
+import net.neoforged.neoforge.network.codec.NeoForgeStreamCodecs;
 import net.neoforged.neoforge.network.handling.IPayloadContext;
 
 import java.util.List;
@@ -37,15 +38,16 @@ public record ClientboundPathsPacket(Status status, String active, List<Offer> o
                 Offer::new);
     }
 
-    /** {@code level} is 0 while the website has not said it, {@code nextLevelXp} is 0 at the last level, {@code switchInSeconds} 0 when another path can be picked now. */
-    public record Standing(Component title, int level, int xp, int nextLevelXp, int switchInSeconds, List<Quest> quests) {
-        static final StreamCodec<RegistryFriendlyByteBuf, Standing> STREAM_CODEC = StreamCodec.composite(
+    /** {@code level} is 0 while the website has not said it, {@code nextLevelXp} is 0 at the last level, {@code switchInSeconds} 0 when another path can be picked now, {@code kitWaits} when a kit of the paths is there to take. */
+    public record Standing(Component title, int level, int xp, int nextLevelXp, int switchInSeconds, List<Quest> quests, boolean kitWaits) {
+        static final StreamCodec<RegistryFriendlyByteBuf, Standing> STREAM_CODEC = NeoForgeStreamCodecs.composite(
                 ComponentSerialization.STREAM_CODEC, Standing::title,
                 ByteBufCodecs.VAR_INT, Standing::level,
                 ByteBufCodecs.VAR_INT, Standing::xp,
                 ByteBufCodecs.VAR_INT, Standing::nextLevelXp,
                 ByteBufCodecs.VAR_INT, Standing::switchInSeconds,
                 Quest.STREAM_CODEC.apply(ByteBufCodecs.list()), Standing::quests,
+                ByteBufCodecs.BOOL, Standing::kitWaits,
                 Standing::new);
     }
 
@@ -53,14 +55,16 @@ public record ClientboundPathsPacket(Status status, String active, List<Offer> o
         static final StreamCodec<ByteBuf, Gain> STREAM_CODEC = StreamCodec.composite(ByteBufCodecs.VAR_INT, Gain::xp, ByteBufCodecs.VAR_INT, Gain::arffs, Gain::new);
     }
 
-    public record Quest(ItemStack icon, Component name, Component description, int progress, int target, Gain gain) {
-        static final StreamCodec<RegistryFriendlyByteBuf, Quest> STREAM_CODEC = StreamCodec.composite(
+    /** {@code missing}: what the player lacks to do it now. */
+    public record Quest(ItemStack icon, Component name, Component description, int progress, int target, Gain gain, Optional<Component> missing) {
+        static final StreamCodec<RegistryFriendlyByteBuf, Quest> STREAM_CODEC = NeoForgeStreamCodecs.composite(
                 ItemStack.OPTIONAL_STREAM_CODEC, Quest::icon,
                 ComponentSerialization.STREAM_CODEC, Quest::name,
                 ComponentSerialization.STREAM_CODEC, Quest::description,
                 ByteBufCodecs.VAR_INT, Quest::progress,
                 ByteBufCodecs.VAR_INT, Quest::target,
                 Gain.STREAM_CODEC, Quest::gain,
+                ComponentSerialization.OPTIONAL_STREAM_CODEC, Quest::missing,
                 Quest::new);
     }
 

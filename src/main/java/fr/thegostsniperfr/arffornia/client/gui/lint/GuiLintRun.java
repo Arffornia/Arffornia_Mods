@@ -156,9 +156,9 @@ public final class GuiLintRun {
     private static final List<Config> CONFIGS = List.of(new Config("1080p-s1", 1920, 1080, 1), new Config("1080p-s2", 1920, 1080, 2),
             new Config("1080p-s3", 1920, 1080, 3), new Config("1080p-s4", 1920, 1080, 4), new Config("960p-s4", 1280, 960, 4),
             new Config("4k-auto", 3840, 2160, 0), new Config("480p-s2", 854, 480, 2));
-    private static final List<String> SCREENS = List.of("space_elevator", "space_elevator_build", "space_elevator_first_goal", "space_elevator_noyau", "space_elevator_noyau_goal", "space_elevator_module_left", "space_elevator_module_early", "space_elevator_module_early_next", "space_elevator_module_now", "space_elevator_module_now_next", "space_elevator_next", "space_elevator_change", "space_elevator_long", "space_elevator_tour", "space_elevator_step", "space_elevator_step_ready", "space_elevator_ready", "space_elevator_away", "space_elevator_loading", "space_elevator_colours", "machine", "smelter", "smelter_no_fuel", "smelter_empty", "smelter_turned", "assembler", "assembler_no_fluid", "assembler_locked", "assembler_extra_items", "assembler_recipes", "assembler_recipes_many", "settling_tank", "pylon", "crate_preview",
+    private static final List<String> SCREENS = List.of("space_elevator", "space_elevator_build", "space_elevator_first_goal", "space_elevator_noyau", "space_elevator_noyau_goal", "space_elevator_module_left", "space_elevator_module_early", "space_elevator_module_early_next", "space_elevator_module_now", "space_elevator_module_now_next", "space_elevator_next", "space_elevator_change", "space_elevator_long", "space_elevator_tour", "space_elevator_step", "space_elevator_step_ready", "space_elevator_ready", "space_elevator_away", "space_elevator_loading", "space_elevator_colours", "machine", "smelter", "smelter_no_fuel", "smelter_empty", "smelter_turned", "assembler", "assembler_no_fluid", "assembler_locked", "assembler_extra_items", "assembler_recipes", "assembler_recipes_many", "settling_tank", "pylon", "crate_preview", "crate_common", "crate_uncommon", "crate_legendary",
             "crafting_locked",
-            "team_news", "recap", "recap_long", "recap_post", "recap_chat", "recap_deliver", "goal_line_gift", "achievements", "tutorial_menu", "tutorial_menu_playing", "tutorial_menu_member", "welcome", "tutorial_card", "tutorial_card_resume", "tutorial_card_teleport", "help", "help_search", "paths", "paths_quests", "paths_chosen", "paths_change", "quest_toasts", "problem_report", "problem_report_limit", "problem_report_sent", "pause", "pause_tutorial", "beginner_keys", "beginner_keys_missing", "progression_unavailable", "progression_offline", "hud", "hud_pointed", "hud_recipe", "goal_line_choose", "goal_line_lesson", "goal_line_module", "goal_line_tour", "goal_line_deliver", "goal_line_followed", "hud_folded", "help_followed", "tutorial_menu_late", "toast", "toast_basics", "toast_night", "site_toast", "launch_strip", "launch_strip_followed", "launch_strip_next", "launch_strip_next_landed", "stage_title", "stage_title_busy", "stage_title_countdown", "glyph_probe_display", "glyph_probe_ui",
+            "team_news", "recap", "recap_long", "recap_post", "recap_chat", "recap_deliver", "goal_line_gift", "achievements", "tutorial_menu", "tutorial_menu_playing", "tutorial_menu_member", "welcome", "tutorial_card", "tutorial_card_resume", "tutorial_card_teleport", "help", "help_search", "paths", "paths_quests", "paths_kit", "paths_chosen", "paths_change", "quest_toasts", "problem_report", "problem_report_limit", "problem_report_sent", "pause", "pause_tutorial", "beginner_keys", "beginner_keys_missing", "progression_unavailable", "progression_offline", "hud", "hud_pointed", "hud_recipe", "goal_line_choose", "goal_line_lesson", "goal_line_module", "goal_line_tour", "goal_line_deliver", "goal_line_followed", "hud_folded", "help_followed", "tutorial_menu_late", "toast", "toast_basics", "toast_night", "site_toast", "launch_strip", "launch_strip_followed", "launch_strip_next", "launch_strip_next_landed", "stage_title", "stage_title_busy", "stage_title_countdown", "glyph_probe_display", "glyph_probe_ui",
             "structure_smelter", "structure_settling_tank", "structure_alloy_furnace", "structure_spectrometer", "hologram_lone", "hologram_wrench", "hologram_half_built", "hologram_buried", "machine_sheet_firebox_assembler", "machine_sheet_connect_of_spectrometer",
             "glyph_probe_label", "glyph_probe_body", "glyph_probe_strong",
             "machine_sheet_smelter", "machine_sheet_assembler", "machine_sheet_layer", "machine_sheet_apart", "machine_sheet_full", "machine_sheet_card", "machine_sheet_card_assembler",
@@ -348,7 +348,7 @@ public final class GuiLintRun {
     }
 
     /** The Workshop path with the texts of the website, the longest title and a quest under way. */
-    private static ClientboundPathsPacket paths(ClientboundPathsPacket.Status status, boolean onOne) {
+    private static ClientboundPathsPacket paths(ClientboundPathsPacket.Status status, boolean onOne, boolean kitWaits) {
         Map<String, List<Component>> titles = Map.of(
                 "workshop", List.of(say("Tinkerer", "Bricoleur"), say("Mechanic", "Mécanicien"), say("Engineer", "Ingénieur")),
                 "arcane", List.of(say("Apprentice Mage", "Apprenti mage"), say("Mage", "Mage")),
@@ -370,12 +370,12 @@ public final class GuiLintRun {
         return new ClientboundPathsPacket(status, "workshop", offers, Optional.of(new ClientboundPathsPacket.Standing(titles.get("workshop").getFirst(), 1, fresh ? 100 : 150, 200,
                 0, List.of(
                 new ClientboundPathsPacket.Quest(new ItemStack(Items.CLOCK), say("Small gears", "Petits rouages"),
-                        say("Craft 16 Cogwheels. Every Create machine turns on them.", "Fabrique 16 roues dentées. Toutes les machines de Create tournent grâce à elles."), fresh ? 0 : 12, 16, gain),
+                        say("Craft 16 Cogwheels. Every Create machine turns on them.", "Fabrique 16 roues dentées. Toutes les machines de Create tournent grâce à elles."), fresh ? 0 : 12, 16, gain, Optional.empty()),
                 new ClientboundPathsPacket.Quest(new ItemStack(ModBlocks.SMELTER_CONTROLLER.get()), say("First batch", "Première fournée"),
                         say("Finish 16 recipes in Arffornia machines. The Smelter is a good start, and your team's machines count too.",
-                                "Termine 16 recettes dans des machines Arffornia. La fonderie est un bon début, et les machines de ton équipe comptent aussi."), fresh ? 0 : 3, 16, gain),
+                                "Termine 16 recettes dans des machines Arffornia. La fonderie est un bon début, et les machines de ton équipe comptent aussi."), 0, 16, gain, Optional.of(Component.translatable("gui.arffornia.paths.missing.machine"))),
                 new ClientboundPathsPacket.Quest(new ItemStack(Items.WATER_BUCKET), say("Turning wheels", "Roues qui tournent"),
-                        say("Place a Water Wheel in a stream and let the river work.", "Pose une roue à eau dans un courant et laisse la rivière travailler."), 0, 1, gain)))));
+                        say("Place a Water Wheel in a stream and let the river work.", "Pose une roue à eau dans un courant et laisse la rivière travailler."), 0, 1, gain, Optional.of(Component.translatable("gui.arffornia.paths.missing.goal", say("Water power", "La force de l'eau"))))), fresh || kitWaits)));
     }
 
     /** The sheet of a player who carries part of the blocks, or has all of them with a barrel they opened. */
@@ -652,7 +652,10 @@ public final class GuiLintRun {
             }
             case "pylon" -> PylonScreen.show(new ClientboundPylonScreenPacket(base, Component.translatable("block.arffornia.accelerator_pylon_mk2"),
                     PylonRole.BOOSTER, 3, 4, 60, Optional.of(base.offset(12, 0, 4)), List.of(base.offset(-8, 0, 0), base.offset(8, 0, 0)), 0b111));
-            case "crate_preview" -> CratePreviewScreen.open(demoCrate());
+            case "crate_preview" -> CratePreviewScreen.open(demoCrate(CrateRarity.RARE));
+            case "crate_common" -> CratePreviewScreen.open(demoCrate(CrateRarity.COMMON));
+            case "crate_uncommon" -> CratePreviewScreen.open(demoCrate(CrateRarity.UNCOMMON));
+            case "crate_legendary" -> CratePreviewScreen.open(demoCrate(CrateRarity.LEGENDARY));
             case "achievements" -> {
                 Achievements.useCatalogue(AchievementCatalogue.bundled());
                 AchievementsScreen.open(Achievements.screenFor(AchievementScreenTestRun.demoState(), mc.options.languageCode));
@@ -675,10 +678,11 @@ public final class GuiLintRun {
                 mc.setScreen(help);
                 help.ask(!name.equals("help_search") ? "" : say("make electricity", "avoir de l'électricité").getString());
             }
-            case "paths" -> mc.setScreen(new PathScreen(paths(ClientboundPathsPacket.Status.OPEN, false)));
-            case "paths_quests" -> mc.setScreen(new PathScreen(paths(ClientboundPathsPacket.Status.OPEN, true)));
-            case "paths_chosen" -> mc.setScreen(new PathScreen(paths(ClientboundPathsPacket.Status.CHOSEN, true)));
-            case "paths_change" -> mc.setScreen(new PathScreen(paths(ClientboundPathsPacket.Status.OPEN, true)).changing("frontier"));
+            case "paths" -> mc.setScreen(new PathScreen(paths(ClientboundPathsPacket.Status.OPEN, false, false)));
+            case "paths_quests" -> mc.setScreen(new PathScreen(paths(ClientboundPathsPacket.Status.OPEN, true, false)));
+            case "paths_kit" -> mc.setScreen(new PathScreen(paths(ClientboundPathsPacket.Status.OPEN, true, true)));
+            case "paths_chosen" -> mc.setScreen(new PathScreen(paths(ClientboundPathsPacket.Status.CHOSEN, true, false)));
+            case "paths_change" -> mc.setScreen(new PathScreen(paths(ClientboundPathsPacket.Status.OPEN, true, false)).changing("frontier"));
             case "quest_toasts" -> {
                 mc.getToasts().addToast(new AchievementToast(new ClientboundAchievementToastPacket(ClientboundAchievementToastPacket.Kind.QUEST, new ItemStack(Items.CLOCK),
                         "bronze", say("Small gears", "Petits rouages"), Component.translatable("toast.arffornia.quest.gain", 50, 30))));
@@ -801,7 +805,7 @@ public final class GuiLintRun {
                         new ArfforniaApiDtos.MilestoneRequirement("minecraft:redstone", "Redstone", 16)));
     }
 
-    private static ClientboundCratePreviewPacket demoCrate() {
+    private static ClientboundCratePreviewPacket demoCrate(CrateRarity rarity) {
         List<ClientboundCratePreviewPacket.Entry> entries = List.of(
                 new ClientboundCratePreviewPacket.Entry(new ItemStack(Items.IRON_INGOT), 0.4f, 8, 16, CrateRarity.COMMON),
                 new ClientboundCratePreviewPacket.Entry(new ItemStack(Items.COPPER_INGOT), 0.25f, 16, 32, CrateRarity.COMMON),
@@ -816,7 +820,7 @@ public final class GuiLintRun {
                     : List.of(new ItemStack(day % 2 == 0 ? Items.GOLD_INGOT : Items.IRON_INGOT, 4 * day))));
         }
         return new ClientboundCratePreviewPacket(ResourceLocation.fromNamespaceAndPath(Arffornia.MODID, "streak"),
-                say("Streak crate", "Caisse de série"), CrateRarity.RARE, entries, true,
+                say("Streak crate", "Coffre de série"), rarity, entries, true,
                 Optional.of(new ClientboundCratePreviewPacket.Calendar(3, 5, 4, week)));
     }
 

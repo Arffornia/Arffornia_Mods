@@ -4,8 +4,10 @@ import com.mojang.authlib.GameProfile;
 import fr.thegostsniperfr.arffornia.Arffornia;
 import fr.thegostsniperfr.arffornia.block.ModBlocks;
 import fr.thegostsniperfr.arffornia.crate.CrateBlockEntity;
+import fr.thegostsniperfr.arffornia.crate.CrateDefinitions;
 import fr.thegostsniperfr.arffornia.crate.CrateEvents;
 import fr.thegostsniperfr.arffornia.crate.CrateOpening;
+import fr.thegostsniperfr.arffornia.crate.CratePreview;
 import fr.thegostsniperfr.arffornia.crate.CrateSequence;
 import fr.thegostsniperfr.arffornia.item.CrateKeyItem;
 import fr.thegostsniperfr.arffornia.item.ModItems;
@@ -20,6 +22,7 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.item.ItemEntity;
+import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.phys.BlockHitResult;
@@ -28,6 +31,7 @@ import net.neoforged.neoforge.common.util.FakePlayer;
 import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 
+import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 
@@ -37,6 +41,8 @@ import java.util.UUID;
 public final class CrateGameTests {
     private static final ResourceLocation STREAK = ResourceLocation.fromNamespaceAndPath(Arffornia.MODID, "streak");
     private static final ResourceLocation VOTE = ResourceLocation.fromNamespaceAndPath(Arffornia.MODID, "vote");
+    private static final ResourceLocation STAGE = ResourceLocation.fromNamespaceAndPath(Arffornia.MODID, "stage");
+    private static final ResourceLocation LEGENDARY = ResourceLocation.fromNamespaceAndPath(Arffornia.MODID, "legendary");
     private static final BlockPos CRATE = new BlockPos(1, 2, 1);
 
     private static FakePlayer player(GameTestHelper helper, String name) {
@@ -98,6 +104,34 @@ public final class CrateGameTests {
             helper.assertTrue(lootCount(player) > 0, "loot given");
             helper.assertTrue(keys(player) == 2, "still exactly one key consumed");
             helper.assertTrue(nothingDropped(helper), "nothing dropped");
+            helper.succeed();
+        });
+    }
+
+    @GameTest(template = "platform", timeoutTicks = 200)
+    public static void theStageCrateOpensWithItsKeyAndGivesItsLoot(GameTestHelper helper) {
+        opensWithItsKeyAndGivesItsLoot(helper, STAGE);
+    }
+
+    @GameTest(template = "platform", timeoutTicks = 200)
+    public static void theLegendaryCrateOpensWithItsKeyAndGivesItsLoot(GameTestHelper helper) {
+        opensWithItsKeyAndGivesItsLoot(helper, LEGENDARY);
+    }
+
+    /** What the player gets must be one of the prizes the crate shows before it is opened. */
+    private static void opensWithItsKeyAndGivesItsLoot(GameTestHelper helper, ResourceLocation id) {
+        FakePlayer player = player(helper, id.getPath());
+        CrateBlockEntity crate = crate(helper, id);
+        List<Item> prizes = CratePreview.entries(player, CrateDefinitions.server(id)).stream().map(entry -> entry.stack().getItem()).toList();
+        giveKeys(player, id, player.getUUID(), 2);
+
+        use(helper, player);
+
+        helper.assertTrue(crate.isOpening() && keys(player) == 1, "opens for one key, " + keys(player) + " left");
+        helper.runAfterDelay(CrateSequence.END + 5, () -> {
+            List<Item> got = player.getInventory().items.stream().filter(stack -> !stack.isEmpty() && !stack.is(ModItems.CRATE_KEY.get())).map(ItemStack::getItem).toList();
+            helper.assertTrue(got.size() == 1 && prizes.contains(got.getFirst()), "one of the prizes " + prizes + ", got " + got);
+            helper.assertTrue(keys(player) == 1 && nothingDropped(helper), "one key left and nothing on the ground");
             helper.succeed();
         });
     }

@@ -37,6 +37,7 @@ import java.util.Queue;
 import java.util.UUID;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.CopyOnWriteArrayList;
+import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.concurrent.atomic.AtomicInteger;
 
 /** Claim orchestration against a scripted {@link RewardsClient}: delivery happens only after a successful claim, once. */
@@ -138,6 +139,54 @@ public final class RewardHandlerGameTests {
                     "only the other reward is claimed, got " + client.claimKeys);
             helper.assertTrue(player.getInventory().countItem(Items.DIAMOND) == 2, "and given");
         });
+    }
+
+    private static PendingReward kit(long id) {
+        return new PendingReward(id, "path_level", List.of(new RewardEntry.Item("minecraft:diamond", 2)));
+    }
+
+    /** The button of "My path" runs the chat command: pressed twice, or beside the command, it gives one kit. */
+    @GameTest(template = "platform", timeoutTicks = 100)
+    public static void aKitAskedTwiceAtOnceIsGivenOnce(GameTestHelper helper) {
+        ServerPlayer player = player(helper);
+        PendingReward kit = kit(GameTestIds.next());
+        ScriptedClient client = new ScriptedClient();
+        client.pending.add(new RewardsClient.PendingResult.Found(List.of(kit)));
+        client.pending.add(new RewardsClient.PendingResult.Found(List.of(kit)));
+        client.pending.add(new RewardsClient.PendingResult.Found(List.of()));
+        client.claims.add(new RewardsClient.ClaimResult.Claimed(kit));
+        RewardHandler handler = new RewardHandler(client, helper.getLevel().getServer(), uuid -> player);
+        AtomicBoolean waited = new AtomicBoolean();
+
+        handler.isKitWaiting(player.getUUID())
+                .thenAccept(waited::set)
+                .thenCompose(ignored -> CompletableFuture.allOf(handler.claimRewardsForPlayer(player), handler.claimRewardsForPlayer(player)))
+                .thenCompose(ignored -> handler.isKitWaiting(player.getUUID()))
+                .whenComplete((waits, error) -> helper.getLevel().getServer().execute(() -> {
+                    helper.assertTrue(error == null, "no error, got " + error);
+                    helper.assertTrue(waited.get() && !waits, "the kit waits before, not after");
+                    helper.assertTrue(player.getInventory().countItem(Items.DIAMOND) == 2, "one kit, got " + player.getInventory().countItem(Items.DIAMOND));
+                    helper.succeed();
+                }));
+    }
+
+    @GameTest(template = "platform", timeoutTicks = 100)
+    public static void aKitThatDoesNotFitStillWaits(GameTestHelper helper) {
+        ServerPlayer player = player(helper);
+        fill(player, 36);
+        PendingReward kit = kit(GameTestIds.next());
+        ScriptedClient client = new ScriptedClient();
+        client.pending.add(new RewardsClient.PendingResult.Found(List.of(kit)));
+        client.pending.add(new RewardsClient.PendingResult.Found(List.of(kit)));
+        RewardHandler handler = new RewardHandler(client, helper.getLevel().getServer(), uuid -> player);
+
+        handler.claimRewardsForPlayer(player)
+                .thenCompose(ignored -> handler.isKitWaiting(player.getUUID()))
+                .whenComplete((waits, error) -> helper.getLevel().getServer().execute(() -> {
+                    helper.assertTrue(error == null && waits, "the kit still waits, error " + error);
+                    helper.assertTrue(client.claimKeys.isEmpty() && nothingDropped(helper, player), "nothing claimed, nothing dropped");
+                    helper.succeed();
+                }));
     }
 
     @GameTest(template = "platform", timeoutTicks = 100)

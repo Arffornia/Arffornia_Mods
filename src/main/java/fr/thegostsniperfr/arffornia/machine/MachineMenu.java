@@ -21,7 +21,6 @@ import net.minecraft.world.item.crafting.RecipeHolder;
 import net.minecraft.world.item.crafting.RecipeManager;
 import net.neoforged.neoforge.items.IItemHandlerModifiable;
 import net.neoforged.neoforge.items.ItemStackHandler;
-import net.neoforged.neoforge.items.SlotItemHandler;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.List;
@@ -85,10 +84,10 @@ public class MachineMenu extends AbstractContainerMenu {
         int columns = layout.inputs() == 4 ? 2 : COLUMNS;
         int inputX = INPUT_X + (COLUMNS - columns) * SLOT_SIZE / 2;
         for (int i = 0; i < layout.inputs(); i++) {
-            addSlot(new SlotItemHandler(items, i, inputX + (i % columns) * SLOT_SIZE, SLOTS_Y + (i / columns) * SLOT_SIZE));
+            addSlot(new MachineSlot(items, i, inputX + (i % columns) * SLOT_SIZE, SLOTS_Y + (i / columns) * SLOT_SIZE));
         }
         for (int i = 0; i < layout.outputs(); i++) {
-            addSlot(new SlotItemHandler(items, layout.outputSlot(i), OUTPUT_X + (i % 2) * SLOT_SIZE, SLOTS_Y + (i / 2) * SLOT_SIZE) {
+            addSlot(new MachineSlot(items, layout.outputSlot(i), OUTPUT_X + (i % 2) * SLOT_SIZE, SLOTS_Y + (i / 2) * SLOT_SIZE) {
                 @Override
                 public boolean mayPlace(ItemStack stack) {
                     return false;
@@ -96,7 +95,7 @@ public class MachineMenu extends AbstractContainerMenu {
             });
         }
         if (fuel != null) {
-            addSlot(new SlotItemHandler(fuel, 0, FUEL_X, FUEL_Y) {
+            addSlot(new MachineSlot(fuel, 0, FUEL_X, FUEL_Y) {
                 @Override
                 public boolean mayPlace(ItemStack stack) {
                     return MachineBlockEntity.isFuel(stack);

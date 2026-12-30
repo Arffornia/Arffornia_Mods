@@ -8,8 +8,10 @@ import fr.thegostsniperfr.arffornia.shop.InventoryRoom;
 import fr.thegostsniperfr.arffornia.shop.LegacyLootStash;
 import fr.thegostsniperfr.arffornia.shop.LootStash;
 import fr.thegostsniperfr.arffornia.shop.PendingReward;
+import fr.thegostsniperfr.arffornia.shop.PermissionGrants;
 import fr.thegostsniperfr.arffornia.shop.RewardDelivery;
 import fr.thegostsniperfr.arffornia.shop.RewardEntry;
+import fr.thegostsniperfr.arffornia.shop.ShopConfig;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.nbt.CompoundTag;
@@ -27,8 +29,10 @@ import com.mojang.authlib.GameProfile;
 import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 
+import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
+import java.util.concurrent.CompletableFuture;
 import java.util.stream.Stream;
 
 @GameTestHolder(Arffornia.MODID)
@@ -124,6 +128,86 @@ public final class RewardDeliveryGameTests {
         player.getInventory().setItem(0, ItemStack.EMPTY);
         helper.assertTrue(LootStash.deliver(player) == 0, "stash emptied once there is room");
         helper.assertTrue(player.getInventory().countItem(Items.DIAMOND) == 5, "stashed diamonds given");
+        helper.succeed();
+    }
+
+    /** A LuckPerms that knows the vip group and remembers who joined what. */
+    private static final class Groups implements PermissionGrants {
+        private final List<String> joined = new ArrayList<>();
+
+        @Override
+        public boolean isAvailable() {
+            return true;
+        }
+
+        @Override
+        public boolean groupExists(String group) {
+            return "vip".equals(group);
+        }
+
+        @Override
+        public CompletableFuture<Void> setPermission(UUID player, String node, boolean value) {
+            return CompletableFuture.completedFuture(null);
+        }
+
+        @Override
+        public String groupName(String group) {
+            return "vip".equals(group) ? "Friend of the server" : group;
+        }
+
+        @Override
+        public CompletableFuture<Void> addGroup(UUID player, String group) {
+            joined.add(player + " " + group);
+            return CompletableFuture.completedFuture(null);
+        }
+    }
+
+    @GameTest(template = "platform")
+    public static void rankRewardsPutThePlayerInTheGroup(GameTestHelper helper) {
+        ServerPlayer player = player(helper);
+        Groups groups = new Groups();
+
+        new RewardDelivery(helper.getLevel().getServer(), groups).deliver(player, new PendingReward(5, "shop", List.of(new RewardEntry.Rank("vip"))));
+
+        helper.assertTrue(groups.joined.equals(List.of(player.getUUID() + " vip")), "in the vip group, once, got " + groups.joined);
+        helper.succeed();
+    }
+
+    @GameTest(template = "platform", timeoutTicks = 100)
+    public static void aRankAndAPermissionAreNamedInTheChat(GameTestHelper helper) {
+        ServerPlayer player = TutorialContentGameTests.playerOn(helper);
+        Groups groups = new Groups();
+        RewardDelivery delivery = new RewardDelivery(helper.getLevel().getServer(), groups);
+
+        delivery.deliver(player, new PendingReward(6, "shop", List.of(new RewardEntry.Rank("vip"), new RewardEntry.Permission("arffornia.trail", true),
+                new RewardEntry.Permission("arffornia.old", false))));
+
+        helper.startSequence()
+                .thenWaitUntil(() -> helper.assertTrue(LaunchEffectsGameTests.chat(player).stream().anyMatch(line -> line.contains("arffornia.trail")), "the permission is named"))
+                .thenExecute(() -> {
+                    List<String> said = LaunchEffectsGameTests.chat(player);
+                    helper.assertTrue(said.stream().filter(line -> line.contains("Friend of the server")).count() == 1, "the rank is named once, as players know it, got " + said);
+                    helper.assertTrue(said.stream().noneMatch(line -> line.contains("arffornia.old")), "a permission taken away is not announced as received, got " + said);
+                    TutorialContentGameTests.leaveServer(player);
+                })
+                .thenSucceed();
+    }
+
+    @GameTest(template = "platform")
+    public static void onlyAllowedRanksThatExistAreDeliverable(GameTestHelper helper) {
+        RewardDelivery delivery = new RewardDelivery(helper.getLevel().getServer(), new Groups());
+        List<? extends String> before = ShopConfig.ALLOWED_RANK_GROUPS.get();
+
+        String notAllowed = delivery.whyUndeliverable(new RewardEntry.Rank("vip"));
+        ShopConfig.ALLOWED_RANK_GROUPS.set(List.of("vip", "gone"));
+        String allowed = delivery.whyUndeliverable(new RewardEntry.Rank("vip"));
+        String missing = delivery.whyUndeliverable(new RewardEntry.Rank("gone"));
+        String other = delivery.whyUndeliverable(new RewardEntry.Rank("admin"));
+        ShopConfig.ALLOWED_RANK_GROUPS.set(before);
+
+        helper.assertTrue(notAllowed != null && other != null, "a group the server does not allow waits on the website");
+        helper.assertTrue(allowed == null, "an allowed group is delivered, got " + allowed);
+        helper.assertTrue(missing != null, "a group LuckPerms does not have waits on the website");
         helper.succeed();
     }
 

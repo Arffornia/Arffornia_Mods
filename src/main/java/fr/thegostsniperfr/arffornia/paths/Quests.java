@@ -1,5 +1,7 @@
 package fr.thegostsniperfr.arffornia.paths;
 
+import com.google.gson.JsonElement;
+import com.google.gson.JsonObject;
 import fr.thegostsniperfr.arffornia.Arffornia;
 import fr.thegostsniperfr.arffornia.achievement.AchievementCatalogue;
 import fr.thegostsniperfr.arffornia.achievement.AchievementState;
@@ -7,9 +9,15 @@ import fr.thegostsniperfr.arffornia.achievement.Achievements;
 import fr.thegostsniperfr.arffornia.achievement.GoalEvaluator;
 import fr.thegostsniperfr.arffornia.api.backend.ProgressionBackends;
 import fr.thegostsniperfr.arffornia.block.ModBlocks;
+import fr.thegostsniperfr.arffornia.multiblock.ControllerBlock;
+import fr.thegostsniperfr.arffornia.multiblock.MultiblockMasterBlock;
 import fr.thegostsniperfr.arffornia.network.ClientboundAchievementToastPacket;
 import fr.thegostsniperfr.arffornia.network.ClientboundPathsPacket;
 import fr.thegostsniperfr.arffornia.progression.ModAttachments;
+import fr.thegostsniperfr.arffornia.progression.ProgressionModel;
+import fr.thegostsniperfr.arffornia.progression.ProgressionModels;
+import fr.thegostsniperfr.arffornia.progression.ProgressionSnapshot;
+import fr.thegostsniperfr.arffornia.progression.Progressions;
 import fr.thegostsniperfr.arffornia.trigger.Conditions;
 import fr.thegostsniperfr.arffornia.trigger.TriggerBus;
 import fr.thegostsniperfr.arffornia.trigger.TriggerEvent;
@@ -25,21 +33,27 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.stats.Stats;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.neoforged.fml.loading.FMLPaths;
 import org.jetbrains.annotations.Nullable;
 
 import java.nio.file.Path;
+import java.util.ArrayList;
 import java.util.Collection;
 import java.util.Comparator;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.Set;
 import java.util.UUID;
 import java.util.concurrent.CompletableFuture;
 import java.util.function.Consumer;
+import java.util.stream.Collectors;
+import java.util.stream.Stream;
 
 /**
  * The quests of the paths (spec 027): the website publishes them and keeps the points, this follows the active path's
@@ -207,26 +221,80 @@ public final class Quests {
 
     /** The quests of the player's path they can do now: conditions met, and something this pack has. */
     public static List<QuestDef> open(ServerPlayer player) {
-        AchievementState state = player.getData(ModAttachments.QUESTS);
-        return player.getData(ModAttachments.PATHS).active().map(catalogue::of).orElse(List.of()).stream()
-                .filter(quest -> !state.has(quest.id(), QuestDef.DONE) && isOpen(player, quest)).toList();
+        return followed(player).filter(quest -> isOpen(player, quest)).toList();
     }
 
-    /** The few quests worth showing: the most advanced first, then the easiest. */
+    private static Stream<QuestDef> followed(ServerPlayer player) {
+        AchievementState state = player.getData(ModAttachments.QUESTS);
+        return player.getData(ModAttachments.PATHS).active().map(catalogue::of).orElse(List.of()).stream().filter(quest -> !state.has(quest.id(), QuestDef.DONE));
+    }
+
+    /**
+     * The few quests worth showing: the most advanced first, then the easiest. Of several targets for the same thing, the nearest.
+     * What the player can do now comes before what waits for a machine or a goal; one of those still takes the last place when
+     * it belongs to an earlier band, or the player would only learn about it once everything else is done.
+     */
     public static List<QuestDef> next(ServerPlayer player) {
-        return open(player).stream().sorted(Comparator.comparingDouble((QuestDef quest) -> -(double) progress(player, quest) / quest.target())
-                .thenComparingInt(quest -> BANDS.indexOf(quest.band()))).limit(SHOWN).toList();
+        Map<Boolean, List<QuestDef>> byWaiting = followed(player).filter(quest -> isOpen(player, quest) || missing(player, quest).isPresent())
+                .sorted(Comparator.comparingDouble((QuestDef quest) -> -(double) progress(player, quest) / quest.target())
+                        .thenComparingInt(quest -> BANDS.indexOf(quest.band())).thenComparingLong(QuestDef::target))
+                .collect(Collectors.partitioningBy(quest -> missing(player, quest).isPresent()));
+        Set<JsonObject> kinds = new HashSet<>();
+        List<QuestDef> next = new ArrayList<>(byWaiting.get(false).stream().filter(quest -> kinds.add(quest.whatToDo())).limit(SHOWN).toList());
+        List<QuestDef> waiting = byWaiting.get(true).stream().filter(quest -> kinds.add(quest.whatToDo())).toList();
+        if (next.size() == SHOWN && !waiting.isEmpty() && progress(player, next.getLast()) == 0
+                && BANDS.indexOf(waiting.getFirst().band()) < BANDS.indexOf(next.getLast().band())) {
+            next.removeLast();
+        }
+        waiting.stream().limit(SHOWN - next.size()).forEach(next::add);
+        return List.copyOf(next);
+    }
+
+    /** What the player lacks to do this quest, when the game knows: a machine, or a goal of a stage already open. */
+    public static Optional<Component> missing(ServerPlayer player, QuestDef quest) {
+        if (isOpen(player, quest)) {
+            return "machine_output".equals(quest.trigger()) && progress(player, quest) == 0 && !hasMachine(player)
+                    ? Optional.of(Component.translatable("gui.arffornia.paths.missing.machine")) : Optional.empty();
+        }
+        ProgressionSnapshot progression = Progressions.find(player.server, Progressions.activeProgressionOf(player)).orElse(null);
+        if (progression == null || !progression.isKeyedStateKnown() || !isInThisPack(player.server, quest)) {
+            return Optional.empty();
+        }
+        Map<String, ProgressionModel.Rule> goals = ProgressionModels.current(player.server).milestones();
+        Conditions.Context context = Tutorials.context(player);
+        ProgressionModel.Rule first = null;
+        for (JsonElement element : quest.conditions()) {
+            JsonObject condition = element.getAsJsonObject();
+            if (Conditions.holds(condition, quest.id(), context)) {
+                continue;
+            }
+            boolean isGoal = condition.has("type") && "team_has".equals(condition.get("type").getAsString()) && condition.has("milestone");
+            ProgressionModel.Rule goal = isGoal ? goals.get(condition.get("milestone").getAsString()) : null;
+            if (goal == null || !progression.isStageOpen(goal.stage())) {
+                return Optional.empty();
+            }
+            first = first == null ? goal : first;
+        }
+        return Optional.ofNullable(first).map(goal -> Component.translatable("gui.arffornia.paths.missing.goal", PathTitles.text(goal.title())));
+    }
+
+    /** Whether someone of the team who is here ever placed the controller of an Arffornia machine. */
+    private static boolean hasMachine(ServerPlayer player) {
+        long team = Progressions.activeProgressionOf(player);
+        return player.server.getPlayerList().getPlayers().stream().filter(mate -> mate == player || team != ModAttachments.NO_PROGRESSION && Progressions.activeProgressionOf(mate) == team)
+                .anyMatch(mate -> BuiltInRegistries.BLOCK.stream().filter(block -> block instanceof ControllerBlock || block instanceof MultiblockMasterBlock)
+                        .anyMatch(block -> mate.getStats().getValue(Stats.ITEM_USED.get(block.asItem())) > 0));
     }
 
     /** Where the player stands on {@code path}, their active one, for its screen. */
-    static ClientboundPathsPacket.Standing standing(ServerPlayer player, String path) {
+    static ClientboundPathsPacket.Standing standing(ServerPlayer player, String path, boolean kitWaits) {
         PathState paths = player.getData(ModAttachments.PATHS);
         PathState.Standing standing = paths.standings().getOrDefault(path, new PathState.Standing(0, 0, 0, Map.of()));
         long switchIn = Math.max(0, paths.nextSwitchAt() - System.currentTimeMillis()) / 1000;
         return new ClientboundPathsPacket.Standing(PathTitles.of(player).orElse(Component.empty()), standing.level(), standing.xp(), standing.nextLevelXp(),
                 (int) Math.min(Integer.MAX_VALUE, switchIn), next(player).stream().map(quest -> new ClientboundPathsPacket.Quest(icon(player.server, quest),
                 PathTitles.text(quest.name()), description(quest), (int) progress(player, quest), (int) Math.min(Integer.MAX_VALUE, quest.target()),
-                new ClientboundPathsPacket.Gain(quest.xp(), quest.arffs()))).toList());
+                new ClientboundPathsPacket.Gain(quest.xp(), quest.arffs()), missing(player, quest))).toList(), kitWaits);
     }
 
     /** The website cannot know the player's keys, and claiming land is nothing but keys: that quest is told by the mod. */

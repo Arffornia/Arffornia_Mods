@@ -1,6 +1,7 @@
 package fr.thegostsniperfr.arffornia.shop;
 
 import net.luckperms.api.LuckPermsProvider;
+import net.luckperms.api.model.group.Group;
 import net.luckperms.api.node.Node;
 import net.luckperms.api.node.types.InheritanceNode;
 
@@ -17,6 +18,12 @@ final class LuckPermsRewards implements PermissionGrants {
     @Override
     public boolean groupExists(String group) {
         return LuckPermsProvider.get().getGroupManager().getGroup(group) != null;
+    }
+
+    @Override
+    public String groupName(String group) {
+        Group known = LuckPermsProvider.get().getGroupManager().getGroup(group);
+        return known == null || known.getDisplayName() == null ? group : known.getDisplayName();
     }
 
     @Override

@@ -152,6 +152,36 @@ public final class CrateGameTests {
         helper.succeed();
     }
 
+    @GameTest(template = "platform", timeoutTicks = 200)
+    public static void theStageCrateWaitsForRoomThenOpensWithTheSameKey(GameTestHelper helper) {
+        waitsForRoomThenOpensWithTheSameKey(helper, STAGE);
+    }
+
+    @GameTest(template = "platform", timeoutTicks = 200)
+    public static void theLegendaryCrateWaitsForRoomThenOpensWithTheSameKey(GameTestHelper helper) {
+        waitsForRoomThenOpensWithTheSameKey(helper, LEGENDARY);
+    }
+
+    private static void waitsForRoomThenOpensWithTheSameKey(GameTestHelper helper, ResourceLocation id) {
+        FakePlayer player = player(helper, id.getPath() + "_full");
+        CrateBlockEntity crate = crate(helper, id);
+        for (int i = 1; i < 36; i++) {
+            player.getInventory().setItem(i, new ItemStack(Items.DIRT, 64));
+        }
+        giveKeys(player, id, player.getUUID(), 2);
+
+        use(helper, player);
+
+        helper.assertTrue(!crate.isOpening() && keys(player) == 2 && lootCount(player) == 0, "full: the crate stays shut and both keys are kept");
+        player.getInventory().setItem(20, ItemStack.EMPTY);
+        use(helper, player);
+        helper.runAfterDelay(CrateSequence.END + 5, () -> {
+            helper.assertTrue(keys(player) == 1 && lootCount(player) > 0, "one slot freed: one key used and its loot given");
+            helper.assertTrue(nothingDropped(helper), "nothing dropped");
+            helper.succeed();
+        });
+    }
+
     @GameTest(template = "platform")
     public static void lastKeyFreesItsOwnSlotForTheLoot(GameTestHelper helper) {
         FakePlayer player = player(helper, "lastkey");
@@ -270,9 +300,23 @@ public final class CrateGameTests {
     /** The key and the loot must be on the same side of a crash, also while the sequence still plays. */
     @GameTest(template = "platform", timeoutTicks = 200)
     public static void aCrashDuringTheSequenceKeepsTheLootOfTheUsedKey(GameTestHelper helper) {
+        aStopDuringTheSequenceKeepsTheLootOfTheUsedKey(helper, STREAK);
+    }
+
+    @GameTest(template = "platform", timeoutTicks = 200)
+    public static void aStopWhileTheStageCrateOpensKeepsItsLoot(GameTestHelper helper) {
+        aStopDuringTheSequenceKeepsTheLootOfTheUsedKey(helper, STAGE);
+    }
+
+    @GameTest(template = "platform", timeoutTicks = 200)
+    public static void aStopWhileTheLegendaryCrateOpensKeepsItsLoot(GameTestHelper helper) {
+        aStopDuringTheSequenceKeepsTheLootOfTheUsedKey(helper, LEGENDARY);
+    }
+
+    private static void aStopDuringTheSequenceKeepsTheLootOfTheUsedKey(GameTestHelper helper, ResourceLocation id) {
         FakePlayer player = player(helper, "crashed");
-        CrateBlockEntity crate = crate(helper, STREAK);
-        giveKeys(player, STREAK, player.getUUID(), 1);
+        CrateBlockEntity crate = crate(helper, id);
+        giveKeys(player, id, player.getUUID(), 1);
         use(helper, player);
 
         CompoundTag file = player.saveWithoutId(new CompoundTag());
@@ -286,6 +330,9 @@ public final class CrateGameTests {
             afterTheCrash.load(file);
             CrateEvents.giveStashedLoot(afterTheCrash);
             helper.assertTrue(keys(afterTheCrash) == 0 && lootCount(afterTheCrash) > 0, "the key was used and its loot is in the same file");
+            int given = lootCount(afterTheCrash);
+            CrateEvents.giveStashedLoot(afterTheCrash);
+            helper.assertTrue(lootCount(afterTheCrash) == given, "the next join gives nothing more");
             helper.succeed();
         });
     }

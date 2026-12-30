@@ -1,4 +1,4 @@
-# Moves the `beta` pre-release, which the private beta on staging installs, to one tested build.
+# Moves the `beta` pre-release to one tested build. The private beta on staging installs `edge` until infra#234 is merged.
 # Merges to main only move `edge`. A rollback is the same run with the commit of an earlier promotion.
 #   gh workflow run promote-beta.yml -f commit=<40 characters>
 # Builds nothing: tools/release/promote-beta.sh copies the jars that were tested.

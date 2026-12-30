@@ -84,7 +84,7 @@ public final class TutorialCommandGameTests {
         helper.assertTrue(!PermissionAPI.getPermission(player, Permissions.TUTORIAL_ADMIN), "admin needs op 2");
         helper.assertTrue(!PermissionAPI.getPermission(player, Permissions.TUTORIAL_AUTHOR), "author needs op 2");
         helper.assertTrue(run(player, "tutorial admin status " + player.getGameProfile().getName()) < 0, "a player cannot run admin commands");
-        player.server.getPlayerList().remove(player);
+        GameTestPlayers.leave(player);
         helper.succeed();
     }
 
@@ -102,7 +102,7 @@ public final class TutorialCommandGameTests {
         helper.assertTrue(run(player, "tutorial begin " + def.id()) == 1, "begin resumes");
         helper.assertTrue(Tutorials.sessionOf(player.getUUID()).orElseThrow().step().id().equals("two"), "at the checkpoint");
         Tutorials.leave(player, TutorialHooks.LeaveReason.LEAVE);
-        player.server.getPlayerList().remove(player);
+        GameTestPlayers.leave(player);
         helper.succeed();
     }
 
@@ -118,7 +118,7 @@ public final class TutorialCommandGameTests {
         int reset = runAs(player.server, player.server.createCommandSourceStack(), "tutorial admin reset " + player.getGameProfile().getName() + " " + def.id());
         helper.assertTrue(reset == 1, "an op can reset");
         helper.assertTrue(Tutorials.progress(player, def.id()).status() == TutorialStatus.NOT_STARTED, "back to not started");
-        player.server.getPlayerList().remove(player);
+        GameTestPlayers.leave(player);
         helper.succeed();
     }
 
@@ -145,8 +145,8 @@ public final class TutorialCommandGameTests {
                     run(friend, "tutorial leave");
                     run(owner, "tutorial leave");
                     helper.assertTrue(!TutorialDimension.isIn(owner) && !TutorialDimension.isIn(friend), "both home");
-                    owner.server.getPlayerList().remove(owner);
-                    friend.server.getPlayerList().remove(friend);
+                    GameTestPlayers.leave(owner);
+                    GameTestPlayers.leave(friend);
                 })
                 .thenSucceed();
     }
@@ -178,7 +178,7 @@ public final class TutorialCommandGameTests {
                 .thenExecute(() -> {
                     onPad[0] = false;
                     Tutorials.leave(player, TutorialHooks.LeaveReason.LEAVE);
-                    player.server.getPlayerList().remove(player);
+                    GameTestPlayers.leave(player);
                 })
                 .thenSucceed();
     }
@@ -201,7 +201,7 @@ public final class TutorialCommandGameTests {
                 .thenExecute(() -> {
                     onPad[0] = false;
                     Tutorials.leave(player, TutorialHooks.LeaveReason.LEAVE);
-                    player.server.getPlayerList().remove(player);
+                    GameTestPlayers.leave(player);
                 })
                 .thenSucceed();
     }
@@ -264,7 +264,7 @@ public final class TutorialCommandGameTests {
                 .thenExecute(() -> {
                     onPad[0] = false;
                     Tutorials.leave(player, TutorialHooks.LeaveReason.LEAVE);
-                    player.server.getPlayerList().remove(player);
+                    GameTestPlayers.leave(player);
                 })
                 .thenSucceed();
     }
@@ -288,7 +288,7 @@ public final class TutorialCommandGameTests {
                 .thenExecute(() -> {
                     helper.assertTrue(Tutorials.sessionOf(player.getUUID()).isEmpty(), "the countdown restarted when they came back");
                     onPad[0] = false;
-                    player.server.getPlayerList().remove(player);
+                    GameTestPlayers.leave(player);
                 })
                 .thenSucceed();
     }

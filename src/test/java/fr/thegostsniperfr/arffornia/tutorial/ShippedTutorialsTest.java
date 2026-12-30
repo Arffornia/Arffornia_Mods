@@ -182,7 +182,7 @@ class ShippedTutorialsTest {
     private static int given(String tutorial, String stepId, String item) throws IOException {
         return file(tutorial).getAsJsonArray("steps").asList().stream().map(JsonElement::getAsJsonObject).filter(step -> step.get("id").getAsString().equals(stepId))
                 .flatMap(step -> step.getAsJsonArray("on_enter").asList().stream()).map(JsonElement::getAsJsonObject)
-                .filter(action -> action.get("type").getAsString().equals("give") && action.get("item").getAsString().equals(item))
+                .filter(action -> action.get("type").getAsString().equals("stock") && action.get("item").getAsString().equals(item))
                 .mapToInt(action -> action.has("count") ? action.get("count").getAsInt() : 1).sum();
     }
 

@@ -83,7 +83,7 @@ public final class StageOpeningGameTests {
         }
 
         void done(ServerPlayer... mates) {
-            List.of(mates).forEach(mate -> mate.server.getPlayerList().remove(mate));
+            List.of(mates).forEach(GameTestPlayers::leave);
             SpaceElevatorBuildGameTests.forget(helper, elevator);
             helper.succeed();
         }
@@ -280,7 +280,7 @@ public final class StageOpeningGameTests {
         site.elevator.assumeBuilt(ElevatorPhases.FOUNDATION);
         ServerPlayer away = site.mate();
         CompoundTag saved = away.saveWithoutId(new CompoundTag());
-        away.server.getPlayerList().remove(away);
+        GameTestPlayers.leave(away);
         site.open(2);
 
         ServerPlayer back = TeamGoalGameTests.join(helper, site.team);

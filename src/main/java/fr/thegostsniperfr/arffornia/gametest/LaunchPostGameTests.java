@@ -127,8 +127,8 @@ public final class LaunchPostGameTests {
         menu.clickMenuButton(player, SpaceElevatorMenu.DEPOSIT_ALL);
         boolean nearHears = hearsTheClunk(near), farHears = hearsTheClunk(far);
 
-        near.server.getPlayerList().remove(near);
-        far.server.getPlayerList().remove(far);
+        GameTestPlayers.leave(near);
+        GameTestPlayers.leave(far);
         helper.assertTrue(nearHears && !farHears, "20 blocks away: " + nearHears + ", 60 blocks away: " + farHears);
         close(helper, player, menu);
     }
@@ -233,7 +233,7 @@ public final class LaunchPostGameTests {
         helper.assertTrue(chatLines(near) == 0, "and no chat line on site, got " + chatLines(near));
         helper.assertTrue(ClientPackets.sentTo(far, ClientboundSiteNoticePacket.class).findAny().isEmpty() && chatLines(far) == 1, "one chat line far away, got " + chatLines(far));
         helper.assertTrue(ClientPackets.sentTo(stranger, ClientboundSiteNoticePacket.class).findAny().isEmpty() && chatLines(stranger) == 0, "nothing for another team");
-        List.of(near, far, stranger).forEach(player -> player.server.getPlayerList().remove(player));
+        List.of(near, far, stranger).forEach(GameTestPlayers::leave);
         SpaceElevatorBuildGameTests.forget(helper, elevator);
         helper.succeed();
     }

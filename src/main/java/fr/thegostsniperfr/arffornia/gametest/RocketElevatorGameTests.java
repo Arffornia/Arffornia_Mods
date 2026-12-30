@@ -511,7 +511,7 @@ public final class RocketElevatorGameTests {
 
         helper.runAfterDelay(30, () -> {
             boolean isTold = ClientPackets.sentTo(mate, ClientboundTeamNewsPacket.class).findAny().isPresent();
-            mate.server.getPlayerList().remove(mate);
+            GameTestPlayers.leave(mate);
             helper.assertTrue(elevator.level() == 0 && !isTold, "blocked, and silent about it: told " + isTold);
             SpaceElevatorBuildGameTests.forget(helper, elevator);
             helper.succeed();
@@ -532,7 +532,7 @@ public final class RocketElevatorGameTests {
             elevator.grow(null);
             int lines = LaunchEffectsGameTests.chat(mate).size() - before;
             long cards = ClientPackets.sentTo(mate, ClientboundTeamNewsPacket.class).count();
-            mate.server.getPlayerList().remove(mate);
+            GameTestPlayers.leave(mate);
             SpaceElevatorBuildGameTests.forget(helper, elevator);
             helper.assertTrue(lines == 0 && cards == 1, "one card and no chat, got " + cards + " and " + lines);
             helper.succeed();
@@ -622,7 +622,7 @@ public final class RocketElevatorGameTests {
         boolean isEnglishKept = !String.valueOf(elevator.getCachedMilestoneDetails()).contains("Asked again");
         mate.updateOptions(new ClientInformation("de_de", 2, ChatVisiblity.FULL, true, 0, HumanoidArm.RIGHT, false, false));
         ElevatorGoals.open(mate, elevator);
-        mate.server.getPlayerList().remove(mate);
+        GameTestPlayers.leave(mate);
 
         String shown = String.valueOf(elevator.getCachedMilestoneDetails());
         SpaceElevatorBuildGameTests.forget(helper, elevator);
@@ -751,7 +751,7 @@ public final class RocketElevatorGameTests {
             mate[0].teleportTo(helper.getLevel(), at.getX() + 0.5, at.getY() + 8, at.getZ() - 6.5, 0, 0);
         });
         helper.runAfterDelay(60, () -> {
-            mate[0].server.getPlayerList().remove(mate[0]);
+            GameTestPlayers.leave(mate[0]);
             helper.assertTrue(helper.getLevel().getBlockState(at).isAir(), "the controller is gone");
             helper.assertTrue(helper.getLevel().getBlockState(oldMast).isAir(), "and the old mast");
             int bricks = helper.getLevel().getEntitiesOfClass(ItemEntity.class, new AABB(at).inflate(5)).stream()

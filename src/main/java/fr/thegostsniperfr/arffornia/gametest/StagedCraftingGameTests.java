@@ -120,7 +120,7 @@ public final class StagedCraftingGameTests {
     }
 
     static void leave(ServerPlayer player) {
-        player.server.getPlayerList().remove(player);
+        GameTestPlayers.leave(player);
     }
 
     static long progression(MinecraftServer server, int openStage, String... completedKeys) {

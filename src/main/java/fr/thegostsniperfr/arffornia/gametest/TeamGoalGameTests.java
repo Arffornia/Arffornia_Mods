@@ -71,7 +71,7 @@ public final class TeamGoalGameTests {
         }
 
         void leave() {
-            player.server.getPlayerList().remove(player);
+            GameTestPlayers.leave(player);
         }
     }
 

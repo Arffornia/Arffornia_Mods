@@ -20,6 +20,7 @@ import fr.thegostsniperfr.arffornia.progression.ProgressionModels;
 import fr.thegostsniperfr.arffornia.progression.ProgressionModel;
 import fr.thegostsniperfr.arffornia.tutorial.telemetry.TutorialTelemetry;
 import fr.thegostsniperfr.arffornia.util.ServerLang;
+import net.minecraft.Util;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
@@ -35,6 +36,7 @@ import net.neoforged.neoforge.server.ServerLifecycleHooks;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -71,6 +73,9 @@ public final class TutorialUi implements TutorialHooks {
 
     /** Players already told about the queue since they joined it: the rules page opens once. */
     private static final Set<UUID> QUEUE_NOTICED = new HashSet<>();
+
+    /** When the film each player watches is over at the latest, in {@link Util#getMillis}: the client's report ends it sooner. */
+    private static final Map<UUID, Long> WATCHING_UNTIL = new HashMap<>();
 
     /** A tour the player was in when they disconnected or the server stopped: offered again at login. */
     public record Interrupted(TutorialDef def, int step) {
@@ -204,11 +209,21 @@ public final class TutorialUi implements TutorialHooks {
     }
 
     private static void clientAction(ServerPlayer player, TutorialAction action, @Nullable BlockPos origin) {
-        send(player, new ClientboundTutorialActionPacket(action.type(), action.args().toString(), Optional.ofNullable(origin)));
         float seconds = cinematicSeconds(action);
-        if (seconds > 0) {
-            hideBody(player, seconds + CINEMATIC_WARMUP_SECONDS);
+        if (seconds > 0 && isWatching(player.getUUID())) {
+            return;
         }
+        send(player, new ClientboundTutorialActionPacket(action.type(), action.args().toString(), Optional.ofNullable(origin)));
+        if (seconds > 0) {
+            float atMost = seconds + CINEMATIC_WARMUP_SECONDS;
+            WATCHING_UNTIL.put(player.getUUID(), Util.getMillis() + (long) (atMost * 1000));
+            hideBody(player, atMost);
+        }
+    }
+
+    private static boolean isWatching(UUID player) {
+        Long until = WATCHING_UNTIL.get(player);
+        return until != null && Util.getMillis() < until;
     }
 
     /** How long a camera action keeps the player's view away from their body; 0 for any other action. */
@@ -232,7 +247,7 @@ public final class TutorialUi implements TutorialHooks {
      * used, so nothing shows a swirl or reaches the server's effect rules. Everyone is told: a friend who just joined or
      * left the plot is not tracked by the others in that tick.
      */
-    static void hideBody(ServerPlayer player, float seconds) {
+    private static void hideBody(ServerPlayer player, float seconds) {
         JsonObject args = new JsonObject();
         args.addProperty("player", player.getUUID().toString());
         args.addProperty("seconds", seconds);
@@ -240,9 +255,13 @@ public final class TutorialUi implements TutorialHooks {
                 new ClientboundTutorialActionPacket(ClientboundTutorialActionPacket.CINEMATIC_BODY, args.toString(), Optional.empty()));
     }
 
-    /** The cinematic ended or was skipped: the body shows again for everyone. */
+    /** The cinematic ended or was skipped: the body shows again for everyone. Without one, or past its time, nobody has it hidden. */
     public static void cinematicEnded(ServerPlayer player) {
-        hideBody(player, 0);
+        boolean wasWatching = isWatching(player.getUUID());
+        WATCHING_UNTIL.remove(player.getUUID());
+        if (wasWatching) {
+            hideBody(player, 0);
+        }
     }
 
     @Override

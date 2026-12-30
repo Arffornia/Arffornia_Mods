@@ -149,7 +149,7 @@ public final class TutorialPlotGameTests {
     }
 
     static void leaveServer(ServerPlayer player) {
-        player.server.getPlayerList().remove(player);
+        GameTestPlayers.leave(player);
     }
 
     // ------------------------------------------------------------------ inventory

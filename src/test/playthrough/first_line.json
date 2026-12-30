@@ -27,14 +27,38 @@
   "steps": [
     {
       "id": "fluid_port",
-      "target_s": 30,
-      "budget_s": 60,
+      "target_s": 40,
+      "budget_s": 80,
       "clues": [
         "Fluid Output Port",
         "outlined gap",
         "tar"
       ],
       "actions": [
+        {
+          "do": "expect_guide",
+          "hint": "tutorial.arffornia.first_line.fluid_port.take",
+          "at": "minecraft:barrel"
+        },
+        {
+          "do": "walk_to",
+          "target": "highlight:0",
+          "within": 2.5
+        },
+        {
+          "do": "use",
+          "target": "highlight:0"
+        },
+        {
+          "do": "wait_screen",
+          "screen": "ContainerScreen"
+        },
+        {
+          "do": "take_all"
+        },
+        {
+          "do": "escape"
+        },
         {
           "do": "expect_guide",
           "hint": "tutorial.arffornia.first_line.fluid_port.hint",
@@ -54,14 +78,38 @@
     },
     {
       "id": "form_smelter",
-      "target_s": 20,
-      "budget_s": 40,
+      "target_s": 30,
+      "budget_s": 60,
       "clues": [
         "Smelter Controller",
         "Wrench",
         "key:key.use"
       ],
       "actions": [
+        {
+          "do": "expect_guide",
+          "hint": "tutorial.arffornia.new_player.form_smelter.take",
+          "at": "minecraft:barrel"
+        },
+        {
+          "do": "walk_to",
+          "target": "highlight:0",
+          "within": 2.5
+        },
+        {
+          "do": "use",
+          "target": "highlight:0"
+        },
+        {
+          "do": "wait_screen",
+          "screen": "ContainerScreen"
+        },
+        {
+          "do": "take_all"
+        },
+        {
+          "do": "escape"
+        },
         {
           "do": "expect_guide",
           "hint": "tutorial.arffornia.first_line.form_smelter.hint",
@@ -84,8 +132,8 @@
     },
     {
       "id": "cook_tar",
-      "target_s": 45,
-      "budget_s": 90,
+      "target_s": 55,
+      "budget_s": 110,
       "clues": [
         "Open the Smelter",
         "cook the logs",
@@ -93,6 +141,35 @@
         "This slot is the fire"
       ],
       "actions": [
+        {
+          "do": "expect_guide",
+          "hint": "tutorial.arffornia.first_line.cook_tar.take",
+          "at": "minecraft:barrel"
+        },
+        {
+          "do": "walk_to",
+          "target": "highlight:0",
+          "within": 2.5
+        },
+        {
+          "do": "use",
+          "target": "highlight:0"
+        },
+        {
+          "do": "wait_screen",
+          "screen": "ContainerScreen"
+        },
+        {
+          "do": "take_all"
+        },
+        {
+          "do": "escape"
+        },
+        {
+          "do": "expect_guide",
+          "hint": "tutorial.arffornia.first_line.cook_tar.hint",
+          "at": "arffornia:smelter"
+        },
         {
           "do": "walk_to",
           "target": "highlight:0",
@@ -138,8 +215,8 @@
     },
     {
       "id": "firebox",
-      "target_s": 40,
-      "budget_s": 80,
+      "target_s": 50,
+      "budget_s": 100,
       "clues": [
         "Firebox",
         "left end",
@@ -149,6 +226,30 @@
         {
           "do": "expect_guide",
           "hint": "gui.arffornia.tutorial.machine.leave"
+        },
+        {
+          "do": "escape"
+        },
+        {
+          "do": "expect_guide",
+          "hint": "tutorial.arffornia.first_line.firebox.take",
+          "at": "minecraft:barrel"
+        },
+        {
+          "do": "walk_to",
+          "target": "highlight:0",
+          "within": 2.5
+        },
+        {
+          "do": "use",
+          "target": "highlight:0"
+        },
+        {
+          "do": "wait_screen",
+          "screen": "ContainerScreen"
+        },
+        {
+          "do": "take_all"
         },
         {
           "do": "escape"
@@ -172,14 +273,38 @@
     },
     {
       "id": "hopper",
-      "target_s": 30,
-      "budget_s": 60,
+      "target_s": 40,
+      "budget_s": 80,
       "clues": [
         "Hopper",
         "on the Firebox's side",
         "key:key.sneak"
       ],
       "actions": [
+        {
+          "do": "expect_guide",
+          "hint": "tutorial.arffornia.first_line.hopper.take",
+          "at": "minecraft:barrel"
+        },
+        {
+          "do": "walk_to",
+          "target": "highlight:0",
+          "within": 2.5
+        },
+        {
+          "do": "use",
+          "target": "highlight:0"
+        },
+        {
+          "do": "wait_screen",
+          "screen": "ContainerScreen"
+        },
+        {
+          "do": "take_all"
+        },
+        {
+          "do": "escape"
+        },
         {
           "do": "expect_guide",
           "hint": "tutorial.arffornia.first_line.hopper.hint",
@@ -200,13 +325,37 @@
     },
     {
       "id": "form_assembler",
-      "target_s": 25,
-      "budget_s": 50,
+      "target_s": 35,
+      "budget_s": 70,
       "clues": [
         "Assembler Controller",
         "Wrench"
       ],
       "actions": [
+        {
+          "do": "expect_guide",
+          "hint": "tutorial.arffornia.first_line.form_assembler.take",
+          "at": "minecraft:barrel"
+        },
+        {
+          "do": "walk_to",
+          "target": "highlight:0",
+          "within": 2.5
+        },
+        {
+          "do": "use",
+          "target": "highlight:0"
+        },
+        {
+          "do": "wait_screen",
+          "screen": "ContainerScreen"
+        },
+        {
+          "do": "take_all"
+        },
+        {
+          "do": "escape"
+        },
         {
           "do": "expect_guide",
           "hint": "tutorial.arffornia.first_line.form_assembler.hint",
@@ -215,6 +364,11 @@
         {
           "do": "select",
           "item": "arffornia:wrench"
+        },
+        {
+          "do": "walk_to",
+          "target": "highlight:0",
+          "within": 2.5
         },
         {
           "do": "use",
@@ -270,14 +424,38 @@
     },
     {
       "id": "fill_bucket",
-      "target_s": 40,
-      "budget_s": 80,
+      "target_s": 50,
+      "budget_s": 100,
       "clues": [
         "Fluid Output Port",
         "Bucket",
         "1,000 mB"
       ],
       "actions": [
+        {
+          "do": "expect_guide",
+          "hint": "tutorial.arffornia.first_line.fill_bucket.take",
+          "at": "minecraft:barrel"
+        },
+        {
+          "do": "walk_to",
+          "target": "highlight:0",
+          "within": 2.5
+        },
+        {
+          "do": "use",
+          "target": "highlight:0"
+        },
+        {
+          "do": "wait_screen",
+          "screen": "ContainerScreen"
+        },
+        {
+          "do": "take_all"
+        },
+        {
+          "do": "escape"
+        },
         {
           "do": "expect_guide",
           "hint": "tutorial.arffornia.first_line.fill_bucket.hint",
@@ -302,14 +480,38 @@
     },
     {
       "id": "first_part",
-      "target_s": 60,
-      "budget_s": 120,
+      "target_s": 70,
+      "budget_s": 140,
       "clues": [
         "outlined port",
         "Open the Assembler",
         "Tarred Plank"
       ],
       "actions": [
+        {
+          "do": "expect_guide",
+          "hint": "tutorial.arffornia.first_line.first_part.take",
+          "at": "minecraft:barrel"
+        },
+        {
+          "do": "walk_to",
+          "target": "highlight:0",
+          "within": 2.5
+        },
+        {
+          "do": "use",
+          "target": "highlight:0"
+        },
+        {
+          "do": "wait_screen",
+          "screen": "ContainerScreen"
+        },
+        {
+          "do": "take_all"
+        },
+        {
+          "do": "escape"
+        },
         {
           "do": "expect_guide",
           "hint": "tutorial.arffornia.first_line.first_part.pour",
@@ -376,24 +578,34 @@
     },
     {
       "id": "sheet",
-      "target_s": 20,
-      "budget_s": 40,
+      "target_s": 25,
+      "budget_s": 50,
       "clues": [
         "Smelter Controller",
         "key:key.jei.showUses",
-        "key:key.inventory"
+        "Workshop barrel"
       ],
       "actions": [
         {
           "do": "expect_no_screen"
         },
         {
-          "do": "key",
-          "key": "key.inventory"
+          "do": "expect_guide",
+          "hint": "tutorial.arffornia.first_line.sheet.hint",
+          "at": "minecraft:barrel"
+        },
+        {
+          "do": "walk_to",
+          "target": "highlight:0",
+          "within": 2.5
+        },
+        {
+          "do": "use",
+          "target": "highlight:0"
         },
         {
           "do": "wait_screen",
-          "screen": "InventoryScreen"
+          "screen": "ContainerScreen"
         },
         {
           "do": "point_at",

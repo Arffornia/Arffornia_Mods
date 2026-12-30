@@ -1,6 +1,7 @@
 package fr.thegostsniperfr.arffornia;
 
 import fr.thegostsniperfr.arffornia.config.ApiConfig;
+import fr.thegostsniperfr.arffornia.config.CosmeticsConfig;
 import fr.thegostsniperfr.arffornia.config.MetricsConfig;
 import fr.thegostsniperfr.arffornia.config.TutorialConfig;
 import fr.thegostsniperfr.arffornia.config.StationConfig;
@@ -18,6 +19,7 @@ public class Config {
         MetricsConfig.register(BUILDER);
         TutorialConfig.register(BUILDER);
         StationConfig.register(BUILDER);
+        CosmeticsConfig.register(BUILDER);
     }
 
     static final ModConfigSpec SPEC = BUILDER.build();

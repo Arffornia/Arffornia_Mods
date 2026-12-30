@@ -23,7 +23,7 @@ paths:
   `power_on` and `scene` are drawn by whoever registers `TutorialClient.registerAction`. Keys default to Ctrl+U and
   Ctrl+H (`TutorialKeyDefaults`, checked against `src/test/resources/keys/pack-keys.txt`). During a cinematic the player's body, name tag and
   effect particles are hidden for every viewer, without a potion effect: the server sends `cinematic_body` to
-  everyone (`TutorialUi.hideBody`, cleared on `cinematic_done`), the client cancels the render and
+  everyone (`TutorialUi.hideBody`, once when a film starts and once when it ends, never without one; a second start during a film is ignored), the client cancels the render and
   the name tag (`CinematicBodies`) and drops effect particles (`LivingEntityEffectParticlesMixin`). Screenshots: `make tutorial-screens` (EN and FR into `build/tutorials`);
   on NixOS run it as `nix develop -c make tutorial-screens` (the devShell sets `LD_LIBRARY_PATH` and `__GLX_VENDOR_LIBRARY_NAME=mesa` for `Xvfb`).
 - A shot's `target` (`from`, `to`: two corners in the plot, whole blocks) is the one thing its caption names: `FilmCallout` outlines it and draws a line from it to

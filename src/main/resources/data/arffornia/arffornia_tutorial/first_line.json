@@ -24,8 +24,16 @@
       "hint": "tutorial.arffornia.first_line.fluid_port.hint",
       "on_enter": [
         {
-          "type": "give",
+          "type": "stock",
+          "pos": [13, 5, 16],
           "item": "arffornia:fluid_output_port"
+        },
+        {
+          "type": "highlight",
+          "target": {
+            "block": [13, 5, 16]
+          },
+          "text": "tutorial.arffornia.first_line.fluid_port.take"
         },
         {
           "type": "highlight",
@@ -35,7 +43,12 @@
               8,
               13
             ]
-          }
+          },
+          "when": [
+            {
+              "type": "stock_taken"
+            }
+          ]
         },
         {
           "type": "hud",
@@ -75,8 +88,16 @@
       "hint": "tutorial.arffornia.first_line.form_smelter.hint",
       "on_enter": [
         {
-          "type": "give",
+          "type": "stock",
+          "pos": [13, 5, 16],
           "item": "arffornia:wrench"
+        },
+        {
+          "type": "highlight",
+          "target": {
+            "block": [13, 5, 16]
+          },
+          "text": "tutorial.arffornia.new_player.form_smelter.take"
         },
         {
           "type": "highlight",
@@ -86,7 +107,12 @@
               8,
               13
             ]
-          }
+          },
+          "when": [
+            {
+              "type": "stock_taken"
+            }
+          ]
         },
         {
           "type": "hud",
@@ -129,14 +155,23 @@
       "hint": "tutorial.arffornia.first_line.cook_tar.hint",
       "on_enter": [
         {
-          "type": "give",
+          "type": "stock",
+          "pos": [13, 5, 16],
           "item": "minecraft:oak_log",
           "count": 16
         },
         {
-          "type": "give",
+          "type": "stock",
+          "pos": [13, 5, 16],
           "item": "minecraft:coal",
           "count": 2
+        },
+        {
+          "type": "highlight",
+          "target": {
+            "block": [13, 5, 16]
+          },
+          "text": "tutorial.arffornia.first_line.cook_tar.take"
         },
         {
           "type": "highlight",
@@ -146,7 +181,12 @@
               8,
               13
             ]
-          }
+          },
+          "when": [
+            {
+              "type": "stock_taken"
+            }
+          ]
         },
         {
           "type": "highlight",
@@ -208,8 +248,16 @@
       "hint": "tutorial.arffornia.first_line.firebox.hint",
       "on_enter": [
         {
-          "type": "give",
+          "type": "stock",
+          "pos": [13, 5, 16],
           "item": "arffornia:firebox"
+        },
+        {
+          "type": "highlight",
+          "target": {
+            "block": [13, 5, 16]
+          },
+          "text": "tutorial.arffornia.first_line.firebox.take"
         },
         {
           "type": "highlight",
@@ -219,7 +267,12 @@
               6,
               12
             ]
-          }
+          },
+          "when": [
+            {
+              "type": "stock_taken"
+            }
+          ]
         },
         {
           "type": "hud",
@@ -259,8 +312,16 @@
       "hint": "tutorial.arffornia.first_line.hopper.hint",
       "on_enter": [
         {
-          "type": "give",
+          "type": "stock",
+          "pos": [13, 5, 16],
           "item": "minecraft:hopper"
+        },
+        {
+          "type": "highlight",
+          "target": {
+            "block": [13, 5, 16]
+          },
+          "text": "tutorial.arffornia.first_line.hopper.take"
         },
         {
           "type": "highlight",
@@ -275,7 +336,12 @@
               5,
               14
             ]
-          }
+          },
+          "when": [
+            {
+              "type": "stock_taken"
+            }
+          ]
         },
         {
           "type": "hud",
@@ -317,8 +383,16 @@
       "hint": "tutorial.arffornia.first_line.form_assembler.hint",
       "on_enter": [
         {
-          "type": "give",
+          "type": "stock",
+          "pos": [13, 5, 16],
           "item": "arffornia:wrench"
+        },
+        {
+          "type": "highlight",
+          "target": {
+            "block": [13, 5, 16]
+          },
+          "text": "tutorial.arffornia.first_line.form_assembler.take"
         },
         {
           "type": "highlight",
@@ -328,7 +402,12 @@
               6,
               13
             ]
-          }
+          },
+          "when": [
+            {
+              "type": "stock_taken"
+            }
+          ]
         },
         {
           "type": "hud",
@@ -367,6 +446,18 @@
       "hint": "tutorial.arffornia.first_line.open_port.hint",
       "on_enter": [
         {
+          "type": "stock",
+          "pos": [13, 5, 16],
+          "item": "arffornia:wrench"
+        },
+        {
+          "type": "highlight",
+          "target": {
+            "block": [13, 5, 16]
+          },
+          "text": "tutorial.arffornia.first_line.open_port.take"
+        },
+        {
           "type": "highlight",
           "target": {
             "block": [
@@ -379,7 +470,13 @@
               5,
               14
             ]
-          }
+          },
+          "when": [
+            {
+              "type": "has_item",
+              "item": "arffornia:wrench"
+            }
+          ]
         },
         {
           "type": "hud",
@@ -488,8 +585,16 @@
       "hint": "tutorial.arffornia.first_line.fill_bucket.hint",
       "on_enter": [
         {
-          "type": "give",
+          "type": "stock",
+          "pos": [13, 5, 16],
           "item": "minecraft:bucket"
+        },
+        {
+          "type": "highlight",
+          "target": {
+            "block": [13, 5, 16]
+          },
+          "text": "tutorial.arffornia.first_line.fill_bucket.take"
         },
         {
           "type": "highlight",
@@ -499,7 +604,12 @@
               8,
               13
             ]
-          }
+          },
+          "when": [
+            {
+              "type": "stock_taken"
+            }
+          ]
         },
         {
           "type": "hud",
@@ -529,9 +639,17 @@
       "hint": "tutorial.arffornia.first_line.first_part.hint",
       "on_enter": [
         {
-          "type": "give",
+          "type": "stock",
+          "pos": [13, 5, 16],
           "item": "minecraft:oak_planks",
           "count": 8
+        },
+        {
+          "type": "highlight",
+          "target": {
+            "block": [13, 5, 16]
+          },
+          "text": "tutorial.arffornia.first_line.first_part.take"
         },
         {
           "type": "highlight",
@@ -542,6 +660,11 @@
               13
             ]
           },
+          "when": [
+            {
+              "type": "stock_taken"
+            }
+          ],
           "text": "tutorial.arffornia.first_line.first_part.planks"
         },
         {
@@ -554,6 +677,9 @@
             ]
           },
           "when": [
+            {
+              "type": "stock_taken"
+            },
             {
               "type": "has_item",
               "item": "arffornia:wood_tar_bucket"
@@ -629,13 +755,14 @@
           "type": "clear"
         },
         {
-          "type": "give",
+          "type": "stock",
+          "pos": [13, 5, 16],
           "item": "arffornia:smelter_controller"
         },
         {
           "type": "highlight",
           "target": {
-            "slot": 0
+            "block": [13, 5, 16]
           }
         },
         {

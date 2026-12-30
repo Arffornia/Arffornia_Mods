@@ -20,10 +20,14 @@ import java.util.Locale;
 
 /** What the scene harness needs of the rocket: the quality a shot names, and the timings of its frames. */
 public final class RocketSceneHooks {
+    /** The shot had its guided view: one that closes by itself is not opened again, so the picture shows it. */
+    private static boolean hadGuidedView;
+
     private RocketSceneHooks() {
     }
 
     public static void prepare(String shot) {
+        hadGuidedView = false;
         if (!shot.startsWith(RocketScene.PREFIX)) {
             return;
         }
@@ -58,8 +62,12 @@ public final class RocketSceneHooks {
         if (ticks == 6 && shot.startsWith(StageOpeningScene.SCENE) && mc.screen instanceof SpaceElevatorScreen screen) {
             screen.showBuildTab(false);
         }
-        if (ticks == 6 && shot.startsWith(RocketScene.PREFIX) && shot.contains("_guided_") && !RocketCamera.active()) {
-            RocketCamera.toggle();
+        // A rocket far from the last shot's is only known once its chunk is here, up to 13 ticks later.
+        if (ticks >= 6 && shot.startsWith(RocketScene.PREFIX) && shot.contains("_guided_") && !hadGuidedView) {
+            if (!RocketCamera.active()) {
+                RocketCamera.toggle();
+            }
+            hadGuidedView = RocketCamera.active();
         }
         if (!shot.startsWith(RocketScene.PREFIX + "live")) {
             return;

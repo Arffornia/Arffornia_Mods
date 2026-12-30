@@ -32,7 +32,7 @@ paths:
   something the player cannot use yet: give it a `when` (`TutorialLintTest`, `TutorialGuidanceGameTests`). In a plot `place_block`
   has a `pos` and the block is refused elsewhere, tour blocks cannot be broken, and the tour's goal cannot be cleared once targeted
   (`TutorialSandbox.target`), so what later steps point at is always there. A resume replays the done steps like a rebuild.
-  What a step of the tour hands out goes in the Workshop barrel (`stock`: `pos`, `item`, `count`; `PlotStock`), never in the
+  What a step in a plot (`new_player`, `first_line`) hands out goes in its Workshop barrel (`stock`: `pos`, `item`, `count`; `PlotStock`), never in the
   inventory: one share for each member there, one more for a friend who joins, emptied when the next step starts. The
   barrel is the step's first stop, with a text that names the item and its use, and the next stop waits for
   `stock_taken` (one share of everything is out). The template's `stock` marker places the barrel and its sign.

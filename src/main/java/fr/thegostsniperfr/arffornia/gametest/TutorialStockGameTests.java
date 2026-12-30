@@ -6,6 +6,8 @@ import fr.thegostsniperfr.arffornia.datagen.TutorialPlotProvider;
 import fr.thegostsniperfr.arffornia.item.ModItems;
 import fr.thegostsniperfr.arffornia.tutorial.TutorialDimension;
 import fr.thegostsniperfr.arffornia.tutorial.TutorialHooks;
+import fr.thegostsniperfr.arffornia.tutorial.TutorialSession;
+import fr.thegostsniperfr.arffornia.tutorial.TutorialStep;
 import fr.thegostsniperfr.arffornia.tutorial.TutorialUi;
 import fr.thegostsniperfr.arffornia.tutorial.Tutorials;
 import net.minecraft.core.BlockPos;
@@ -19,6 +21,7 @@ import net.minecraft.world.item.Items;
 import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 
+import java.util.ArrayList;
 import java.util.List;
 
 import static fr.thegostsniperfr.arffornia.gametest.TutorialContentGameTests.leaveServer;
@@ -72,6 +75,83 @@ public final class TutorialStockGameTests {
                 .thenExecute(() -> {
                     helper.assertTrue(!isSentToBarrel(player), "then the Smelter");
                     leaveServer(player);
+                })
+                .thenSucceed();
+    }
+
+    @GameTest(template = "platform", timeoutTicks = 900, batch = "tutorial_stock")
+    public static void theFirstLineLeavesEveryItemInItsBarrelToo(GameTestHelper helper) {
+        ServerPlayer player = playerOn(helper);
+        Tutorials.begin(player, TutorialUi.FIRST_LINE, "test");
+
+        helper.startSequence()
+                .thenWaitUntil(() -> helper.assertTrue(TutorialDimension.isIn(player), "in the plot"))
+                .thenIdle(12)
+                .thenExecute(() -> {
+                    TutorialSession session = Tutorials.sessionOf(player.getUUID()).orElseThrow();
+                    Container barrel = (Container) player.serverLevel().getBlockEntity(session.origin().offset(TutorialPlotProvider.LINE_STOCK));
+                    List<String> slippedIn = new ArrayList<>();
+                    for (TutorialStep step : session.def().steps()) {
+                        player.getInventory().clearContent();
+                        Tutorials.goTo(player, step.id());
+                        boolean hands = step.onEnter().stream().anyMatch(action -> action.type().equals("stock"));
+                        if (!player.getInventory().isEmpty() || hands == barrel.isEmpty()) {
+                            slippedIn.add(step.id());
+                        }
+                    }
+                    helper.assertTrue(slippedIn.isEmpty(), "every item waits in the barrel, not at " + slippedIn);
+                    leaveServer(player);
+                })
+                .thenSucceed();
+    }
+
+    @GameTest(template = "platform", timeoutTicks = 900, batch = "tutorial_stock")
+    public static void goingBackToTheClosedPortLeavesTheWrenchThatOpensIt(GameTestHelper helper) {
+        ServerPlayer player = playerOn(helper);
+        Tutorials.begin(player, TutorialUi.FIRST_LINE, "test");
+
+        helper.startSequence()
+                .thenWaitUntil(() -> helper.assertTrue(TutorialDimension.isIn(player), "in the plot"))
+                .thenIdle(70)
+                .thenExecute(() -> {
+                    Tutorials.goTo(player, "flow");
+
+                    Tutorials.Rewind rewind = Tutorials.previousStep(player);
+
+                    String step = Tutorials.sessionOf(player.getUUID()).orElseThrow().step().id();
+                    helper.assertTrue(rewind == Tutorials.Rewind.DONE && step.equals("open_port"), "went back, got " + rewind + " to " + step);
+                    helper.assertTrue(player.getInventory().countItem(ModItems.WRENCH.get()) == 1, "with the Wrench of the step before");
+                    leaveServer(player);
+                })
+                .thenSucceed();
+    }
+
+    @GameTest(template = "platform", timeoutTicks = 900, batch = "tutorial_stock")
+    public static void whoStaysWithoutAWrenchFindsOneToOpenTheClosedPort(GameTestHelper helper) {
+        ServerPlayer leader = playerOn(helper);
+        ServerPlayer friend = playerOn(helper);
+        Tutorials.begin(leader, TutorialUi.FIRST_LINE, "test");
+
+        helper.startSequence()
+                .thenWaitUntil(() -> helper.assertTrue(TutorialDimension.isIn(leader), "in the plot"))
+                .thenExecute(() -> {
+                    Tutorials.join(friend, Tutorials.sessionOf(leader.getUUID()).orElseThrow());
+                    friend.getInventory().add(new ItemStack(ModItems.WRENCH.get()));
+                    Tutorials.goTo(leader, "open_port");
+                })
+                .thenIdle(12)
+                .thenExecute(() -> {
+                    helper.assertTrue(!TutorialGuidanceGameTests.outlined(leader).equals(List.of(TutorialPlotProvider.LINE_STOCK)), "the friend holds one: straight to the port");
+                    Tutorials.leave(friend, TutorialHooks.LeaveReason.LEAVE);
+                })
+                .thenIdle(12)
+                .thenExecute(() -> {
+                    BlockPos stock = Tutorials.sessionOf(leader.getUUID()).orElseThrow().origin().offset(TutorialPlotProvider.LINE_STOCK);
+                    int left = ((Container) leader.serverLevel().getBlockEntity(stock)).countItem(ModItems.WRENCH.get());
+                    List<BlockPos> outlined = TutorialGuidanceGameTests.outlined(leader);
+                    helper.assertTrue(left > 0 && outlined.equals(List.of(TutorialPlotProvider.LINE_STOCK)), "sent to the barrel's Wrench, got " + left + " and " + outlined);
+                    leaveServer(friend);
+                    leaveServer(leader);
                 })
                 .thenSucceed();
     }

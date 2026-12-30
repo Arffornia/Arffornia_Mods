@@ -14,6 +14,7 @@ public final class ClientConfig {
     public static final ModConfigSpec.EnumValue<MachineMotion> MACHINE_MOTION;
     public static final ModConfigSpec.BooleanValue MACHINE_AUTO_STATIC;
     public static final ModConfigSpec.EnumValue<RocketQualityChoice> ROCKET_QUALITY;
+    public static final ModConfigSpec.BooleanValue OTHERS_COSMETICS;
     public static final ModConfigSpec.EnumValue<TitlePlace> TITLE_PLACE;
     public static final ModConfigSpec.BooleanValue TITLE_SLIDESHOW;
     public static final ModConfigSpec.LongValue TITLE_NEWS_SEEN;
@@ -84,6 +85,11 @@ public final class ClientConfig {
         ROCKET_QUALITY = builder
                 .comment("Smoke and detail of the rocket launches. AUTO follows the video settings and steps down when a launch is slow; /arffornia bench rocket measures which level suits this computer.")
                 .defineEnum("quality", RocketQualityChoice.AUTO);
+        builder.pop();
+        builder.push("othersLook");
+        OTHERS_COSMETICS = builder
+                .comment("Draw the hats and pets of the other players. Yours always show.")
+                .define("othersCosmetics", true);
         builder.pop();
         SPEC = builder.build();
     }

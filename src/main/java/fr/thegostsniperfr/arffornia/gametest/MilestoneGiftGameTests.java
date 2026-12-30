@@ -85,7 +85,7 @@ public final class MilestoneGiftGameTests {
     }
 
     private static void leave(ServerPlayer player) {
-        player.server.getPlayerList().remove(player);
+        GameTestPlayers.leave(player);
     }
 
     /** As the website reports it: the game does not know who completed the milestone. */

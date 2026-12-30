@@ -15,6 +15,8 @@ import java.util.Optional;
 final class IslandWalkScene {
     static final String SCENE = "rocket_island";
     private static final double EYES = 1.62;
+    /** The client says it drew everything before it has the island. */
+    private static final int ISLAND_TICKS = 120;
 
     private IslandWalkScene() {
     }
@@ -26,6 +28,7 @@ final class IslandWalkScene {
         if (visit != RocketIsland.Visit.ARRIVED) {
             throw new IllegalStateException("the visit was refused: " + visit);
         }
+        long since = player.serverLevel().getGameTime();
         BoundingBox ground = RocketIsland.ground();
         BlockPos middle = ground.getCenter();
         Vec3 rocket = Vec3.atBottomCenterOf(middle).add(0, 22, 0);
@@ -34,16 +37,16 @@ final class IslandWalkScene {
         Vec3 behind = new Vec3(ground.minX() + 5, middle.getY() + EYES, ground.minZ() + 2);
         Vec3 side = new Vec3(ground.minX() + 1.5, middle.getY() + EYES, middle.getZ() + 0.5);
         return List.of(
-                shot("arrival", arrival, rocket.subtract(0, 12, 0), true),
-                shot("post", Vec3.atBottomCenterOf(RocketIsland.CONTROLLER).add(3, EYES, 3), rocket.subtract(0, 16, 0), false),
-                shot("corner", corner, rocket.subtract(0, 6, 0), false),
-                shot("side", side, rocket.subtract(0, 8, 0), false),
-                shot("behind", behind, rocket.subtract(0, 10, 0), false),
-                shot("edge", corner, corner.add(4, -3, 10), false));
+                shot("arrival", arrival, rocket.subtract(0, 12, 0), true, since),
+                shot("post", Vec3.atBottomCenterOf(RocketIsland.CONTROLLER).add(3, EYES, 3), rocket.subtract(0, 16, 0), false, since),
+                shot("corner", corner, rocket.subtract(0, 6, 0), false, since),
+                shot("side", side, rocket.subtract(0, 8, 0), false, since),
+                shot("behind", behind, rocket.subtract(0, 10, 0), false, since),
+                shot("edge", corner, corner.add(4, -3, 10), false, since));
     }
 
-    private static Shot shot(String name, Vec3 eye, Vec3 target, boolean gui) {
-        return new Shot(SCENE + "_" + name, eye, target, Optional.empty(), server -> true, server -> {
+    private static Shot shot(String name, Vec3 eye, Vec3 target, boolean gui, long since) {
+        return new Shot(SCENE + "_" + name, eye, target, Optional.empty(), server -> server.overworld().getGameTime() - since > ISLAND_TICKS, server -> {
         }, gui);
     }
 }

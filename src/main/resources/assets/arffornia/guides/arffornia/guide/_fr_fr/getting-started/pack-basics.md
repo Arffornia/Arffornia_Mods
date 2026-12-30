@@ -43,7 +43,7 @@ accroupis-toi dessus, pour tout reprendre. `/back` t'y ramène : voir [Rentrer c
 ## Tes récompenses
 
 Quand une récompense t'attend, le tchat te le dit. Fais de la place dans ton inventaire, ouvre le tchat avec `T` et clique
-la commande orange, ou tape `/arffornia shop claim_reward`.
+sur la commande orange, ou tape `/arffornia shop claim_reward`.
 
 - Les kits de ta voie ont aussi un bouton : appuie sur `Échap`, puis **Ma voie** et **Prendre mon kit**.
 - Les clés de coffre arrivent toutes seules dans ton inventaire. Utilise-les sur les coffres près du point de départ : un clic droit avec ta Boussole du départ t'y ramène.

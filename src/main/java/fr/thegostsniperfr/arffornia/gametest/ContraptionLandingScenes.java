@@ -144,7 +144,7 @@ final class ContraptionLandingScenes {
     }
 
     static void aPistonDoesNotTakeItsPolesFromAnotherTeamsClaim(GameTestHelper helper) {
-        BlockPos border = WrenchClaimGameTests.border(helper);
+        BlockPos border = WrenchClaimGameTests.border(helper).above(20);
         ServerLevel level = helper.getLevel();
         BlockPos piston = border.west();
         put(level, border.east(), "create:piston_extension_pole[facing=west]");

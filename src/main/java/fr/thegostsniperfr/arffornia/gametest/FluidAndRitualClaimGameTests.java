@@ -1,5 +1,6 @@
 package fr.thegostsniperfr.arffornia.gametest;
 
+import com.hollingsworth.arsnouveau.common.block.tile.RitualBrazierTile;
 import com.simibubi.create.content.fluids.OpenEndedPipe;
 import fr.thegostsniperfr.arffornia.Arffornia;
 import fr.thegostsniperfr.arffornia.gametest.WrenchClaimGameTests.Claim;
@@ -9,7 +10,6 @@ import net.minecraft.core.Direction;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
-import net.minecraft.nbt.CompoundTag;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.level.block.Blocks;
@@ -50,15 +50,8 @@ public final class FluidAndRitualClaimGameTests {
         BlockPos free = border.west(6);
         ripeWheat(level, border);
         ripeWheat(level, free);
-        level.setBlockAndUpdate(brazier.north(), arsBlock("creative_source_jar"));
-        level.setBlockAndUpdate(brazier, arsBlock("ritual_brazier"));
-        CompoundTag context = new CompoundTag();
-        context.putBoolean("started", true);
-        CompoundTag ritual = new CompoundTag();
-        ritual.putString("ritualID", "ars_nouveau:ritual_harvest");
-        ritual.put("context", context);
         Claim claim = Claim.of(helper, "ritual_neighbour", border);
-        level.getBlockEntity(brazier).loadWithComponents(ritual, level.registryAccess());
+        light(level, brazier, "harvest");
 
         helper.startSequence()
                 .thenWaitUntil(() -> helper.assertTrue(age(level, free) < CropBlock.MAX_AGE, "the wheat on free land is harvested"))
@@ -69,6 +62,40 @@ public final class FluidAndRitualClaimGameTests {
                     helper.assertTrue(age(level, border) == CropBlock.MAX_AGE, "the wheat in the claim still stands ripe");
                 })
                 .thenSucceed();
+    }
+
+    @GameTest(template = "platform", batch = "ritual_island_claim", timeoutTicks = 2400)
+    public static void anIslandRitualBuildsOnFreeLandButNotInAnotherTeamsClaim(GameTestHelper helper) {
+        ServerLevel level = helper.getLevel();
+        BlockPos border = WrenchClaimGameTests.border(helper).above(40);
+        BlockPos brazier = border.west(3);
+        Claim claim = Claim.of(helper, "island_visitor", border);
+        light(level, brazier, "conjure_island_plains");
+
+        helper.startSequence()
+                .thenWaitUntil(() -> helper.assertTrue(level.getBlockEntity(brazier).saveWithoutMetadata(level.registryAccess()).getString("ritualID").isEmpty(), "the ritual ends"))
+                .thenExecute(() -> {
+                    claim.release();
+                    int free = 0;
+                    int claimed = 0;
+                    for (BlockPos pos : BlockPos.betweenClosed(brazier.offset(-8, -8, -8), brazier.offset(8, -1, 8))) {
+                        if (!level.getBlockState(pos).isAir()) {
+                            free += pos.getX() < border.getX() ? 1 : 0;
+                            claimed += pos.getX() < border.getX() ? 0 : 1;
+                            level.removeBlock(pos.immutable(), false);
+                        }
+                    }
+                    level.removeBlock(brazier, false);
+                    level.removeBlock(brazier.north(), false);
+                    helper.assertTrue(free > 0 && claimed == 0, "blocks on free land " + free + ", in the claim " + claimed);
+                })
+                .thenSucceed();
+    }
+
+    private static void light(ServerLevel level, BlockPos brazier, String ritual) {
+        level.setBlockAndUpdate(brazier.north(), arsBlock("creative_source_jar"));
+        level.setBlockAndUpdate(brazier, arsBlock("ritual_brazier"));
+        ArsBrazier.light(level, brazier, ResourceLocation.fromNamespaceAndPath("ars_nouveau", "ritual_" + ritual));
     }
 
     private static BlockState arsBlock(String name) {
@@ -98,6 +125,15 @@ public final class FluidAndRitualClaimGameTests {
             boolean poured = level.getFluidState(open).isSource();
             level.removeBlock(open, false);
             return poured;
+        }
+    }
+
+    /** Apart, as {@link CreatePipe}, for runs without Ars Nouveau. */
+    private static final class ArsBrazier {
+        static void light(ServerLevel level, BlockPos brazier, ResourceLocation ritual) {
+            RitualBrazierTile tile = (RitualBrazierTile) level.getBlockEntity(brazier);
+            tile.setRitual(ritual);
+            tile.startRitual(null);
         }
     }
 }

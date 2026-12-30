@@ -703,7 +703,7 @@
   "gui.arffornia.paths.quests": "Tes quêtes. Clique sur une quête pour la garder à l'écran.",
   "gui.arffornia.paths.no_quest": "Aucune quête pour l'instant. D'autres s'ouvrent à la prochaine étape.",
   "gui.arffornia.paths.missing.goal": "Termine d'abord l'objectif « %s ».",
-  "gui.arffornia.paths.missing.machine": "Construis d'abord une machine, comme la fonderie.",
+  "gui.arffornia.paths.missing.machine": "Demande une machine, comme la fonderie.",
   "gui.arffornia.paths.gain": "+%s points",
   "gui.arffornia.paths.progress": "%s / %s",
   "gui.arffornia.paths.button": "Ma voie",

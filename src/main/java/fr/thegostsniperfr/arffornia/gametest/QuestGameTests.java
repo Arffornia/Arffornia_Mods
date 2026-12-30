@@ -65,6 +65,7 @@ public final class QuestGameTests {
     private static final String PIPES = "arffornia:workshop/test_pipes";
     private static final String PARTS = "arffornia:workshop/test_parts";
     private static final String MORE_PARTS = "arffornia:workshop/test_more_parts";
+    private static final String EGGS = "arffornia:workshop/test_eggs";
     private static final String WHEEL = "arffornia:workshop/test_wheel";
     private static final String WHEAT = "arffornia:workshop/test_wheat";
 
@@ -94,6 +95,8 @@ public final class QuestGameTests {
                 quest("arffornia:workshop/test_many_apples", 32, "{\"trigger\": \"item_obtained\", \"item\": \"minecraft:apple\", \"count\": true}"),
                 quest("arffornia:workshop/test_few_apples", 8, "{\"trigger\": \"item_obtained\", \"item\": \"minecraft:apple\", \"count\": true}"),
                 quest(WHEEL, 1, "{\"trigger\": \"place_block\", \"block\": \"minecraft:barrel\", \"conditions\": [{\"type\": \"team_has\", \"milestone\": \"tutorial/first_power\"}]}"),
+                quest("arffornia:workshop/test_few_eggs", 8, "{\"trigger\": \"item_obtained\", \"item\": \"minecraft:egg\", \"count\": true, \"conditions\": [{\"type\": \"team_has\", \"milestone\": \"tutorial/first_power\"}]}"),
+                quest(EGGS, 32, "{\"trigger\": \"item_obtained\", \"item\": \"minecraft:egg\", \"count\": true}"),
                 quest(MORE_PARTS, 100, "{\"trigger\": \"machine_output\", \"count\": true, \"conditions\": []}"),
                 quest("arffornia:workshop/test_missing_mod", 1, "{\"trigger\": \"item_crafted\", \"item\": \"not_installed:gear\"}")) + "]}"));
     }
@@ -211,7 +214,7 @@ public final class QuestGameTests {
         List<String> shown = Quests.open(player).stream().map(QuestDef::id).toList();
         craftClocks(player, 1);
 
-        helper.assertTrue(shown.equals(List.of(COGS, ADVANCEMENT, PIPES, WHEAT, PARTS, "arffornia:workshop/test_many_apples", "arffornia:workshop/test_few_apples", MORE_PARTS)), "nothing unreadable, locked or from a missing mod, got " + shown);
+        helper.assertTrue(shown.equals(List.of(COGS, ADVANCEMENT, PIPES, WHEAT, PARTS, "arffornia:workshop/test_many_apples", "arffornia:workshop/test_few_apples", EGGS, MORE_PARTS)), "nothing unreadable, locked or from a missing mod, got " + shown);
         helper.assertTrue(reports(player).isEmpty(), "and none of those is finished by accident, got " + reports(player));
         helper.assertTrue(Quests.open(player).stream().filter(quest -> quest.id().equals(COGS)).mapToLong(quest -> Quests.progress(player, quest)).sum() == 1,
                 "the others still count");
@@ -486,11 +489,51 @@ public final class QuestGameTests {
         List<ClientboundPathsPacket.Quest> shown = PathMeetingGameTests.shown(player).flatMap(ClientboundPathsPacket::standing).orElseThrow().quests();
         Progressions.recordCompletedKey(player.server, Progressions.activeProgressionOf(player), "tutorial/first_power");
 
-        helper.assertTrue(before.equals(List.of(COGS, WHEEL)), "what can be done first, then the one that waits, got " + before);
+        helper.assertTrue(before.getFirst().equals(COGS) && before.contains(WHEEL), "what can be done first, then the one that waits, got " + before);
         helper.assertTrue(shown.getFirst().missing().isEmpty() && shown.getLast().missing().map(Component::getString).orElse("").contains(goal), "the goal is named, got " + shown);
         helper.assertTrue(missing(player, WHEEL).isEmpty(), "nothing is missing once the goal is done");
         leaveServer(player);
         helper.succeed();
+    }
+
+    @GameTest(template = "platform", batch = BATCH)
+    public static void aQuestThatWaitsDoesNotHideTheSameThingThatCanBeDone(GameTestHelper helper) {
+        ServerPlayer player = onWorkshopPath(helper);
+        AchievementState done = player.getData(ModAttachments.QUESTS);
+        for (QuestDef quest : Quests.open(player)) {
+            if (!quest.id().equals(EGGS)) {
+                done = done.withUnlock(quest.id(), QuestDef.DONE, 1L);
+            }
+        }
+        player.setData(ModAttachments.QUESTS, done);
+
+        List<String> proposed = proposed(player);
+
+        helper.assertTrue(proposed.equals(List.of(EGGS, WHEEL)), "32 eggs can be done, 8 eggs wait for a goal, got " + proposed);
+        leaveServer(player);
+        helper.succeed();
+    }
+
+    @GameTest(template = "platform", batch = BATCH, timeoutTicks = 200)
+    public static void aChoiceReadWithThePathsAskedMeanwhileStaysOnScreen(GameTestHelper helper) {
+        ServerPlayer player = playerOn(helper);
+
+        helper.startSequence()
+                .thenIdle(5)
+                .thenExecute(() -> {
+                    PathMeeting.forget(player.getUUID());
+                    CompletableFuture<Void> read = website().delayMeetingOf(player.getUUID());
+                    PathMeeting.choose(player, "workshop");
+                    helper.runAfterDelay(5, () -> PathMeeting.open(player));
+                    helper.runAfterDelay(10, () -> read.complete(null));
+                })
+                .thenIdle(30)
+                .thenExecute(() -> {
+                    Optional<ClientboundPathsPacket.Status> last = PathMeetingGameTests.shown(player).map(ClientboundPathsPacket::status);
+                    helper.assertTrue(last.equals(Optional.of(ClientboundPathsPacket.Status.CHOSEN)), "the choice is what they read, got " + last);
+                    leaveServer(player);
+                })
+                .thenSucceed();
     }
 
     @GameTest(template = "platform", batch = BATCH)

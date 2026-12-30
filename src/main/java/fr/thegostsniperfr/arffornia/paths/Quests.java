@@ -235,13 +235,13 @@ public final class Quests {
      * it belongs to an earlier band, or the player would only learn about it once everything else is done.
      */
     public static List<QuestDef> next(ServerPlayer player) {
-        Set<JsonObject> shown = new HashSet<>();
         Map<Boolean, List<QuestDef>> byWaiting = followed(player).filter(quest -> isOpen(player, quest) || missing(player, quest).isPresent())
                 .sorted(Comparator.comparingDouble((QuestDef quest) -> -(double) progress(player, quest) / quest.target())
                         .thenComparingInt(quest -> BANDS.indexOf(quest.band())).thenComparingLong(QuestDef::target))
-                .filter(quest -> shown.add(quest.whatToDo())).collect(Collectors.partitioningBy(quest -> missing(player, quest).isPresent()));
-        List<QuestDef> next = new ArrayList<>(byWaiting.get(false).stream().limit(SHOWN).toList());
-        List<QuestDef> waiting = byWaiting.get(true);
+                .collect(Collectors.partitioningBy(quest -> missing(player, quest).isPresent()));
+        Set<JsonObject> kinds = new HashSet<>();
+        List<QuestDef> next = new ArrayList<>(byWaiting.get(false).stream().filter(quest -> kinds.add(quest.whatToDo())).limit(SHOWN).toList());
+        List<QuestDef> waiting = byWaiting.get(true).stream().filter(quest -> kinds.add(quest.whatToDo())).toList();
         if (next.size() == SHOWN && !waiting.isEmpty() && progress(player, next.getLast()) == 0
                 && BANDS.indexOf(waiting.getFirst().band()) < BANDS.indexOf(next.getLast().band())) {
             next.removeLast();

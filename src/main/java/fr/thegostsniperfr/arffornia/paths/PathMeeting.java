@@ -187,7 +187,11 @@ public final class PathMeeting {
             }
             Status answer = choice == PathsClient.Choice.CHOSEN ? started ? Status.RETURNED : Status.CHOSEN
                     : choice == PathsClient.Choice.TOO_SOON ? Status.TOO_SOON : Status.UNAVAILABLE;
-            meet(online, (now, meeting) -> show(now, meeting, answer));
+            meet(online, (now, meeting) -> {
+                // Asked while the same read was on its way: the answer to the choice is the one to show.
+                WAITING.remove(now.getUUID());
+                show(now, meeting, answer);
+            });
         }, player.server);
     }
 

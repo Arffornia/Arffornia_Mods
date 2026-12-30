@@ -30,6 +30,7 @@ import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
 import java.util.concurrent.CompletableFuture;
+import java.util.stream.Stream;
 
 /** Maps each reward type to a fixed server-side action. Must run on the server thread. */
 public final class RewardDelivery {
@@ -170,14 +171,13 @@ public final class RewardDelivery {
 
     /** Items show in the inventory; a rank or a permission is only seen if the chat names it. */
     void tellGranted(ServerPlayer player, PendingReward reward, Prepared prepared) {
-        for (RewardEntry action : prepared.actions()) {
-            if (action instanceof RewardEntry.Rank rank) {
-                player.sendSystemMessage(Component.translatable("chat.arffornia.rewards.rank", permissions.groupName(rank.group())).withStyle(ChatFormatting.GREEN));
-            } else if (action instanceof RewardEntry.Permission permission && permission.value()) {
-                String label = ShopLabel.resolve(reward.label(), player.clientInformation().language());
-                player.sendSystemMessage(Component.translatable("chat.arffornia.rewards.permission", label.isEmpty() ? permission.node() : label).withStyle(ChatFormatting.GREEN));
-            }
-        }
+        String label = ShopLabel.resolve(reward.label(), player.clientInformation().language());
+        Stream<Component> ranks = prepared.actions().stream().filter(RewardEntry.Rank.class::isInstance).map(RewardEntry.Rank.class::cast)
+                .map(rank -> Component.translatable("chat.arffornia.rewards.rank", permissions.groupName(rank.group())));
+        Stream<Component> granted = prepared.actions().stream().filter(RewardEntry.Permission.class::isInstance).map(RewardEntry.Permission.class::cast)
+                .filter(RewardEntry.Permission::value).map(permission -> label.isEmpty() ? permission.node() : label).distinct()
+                .map(name -> Component.translatable("chat.arffornia.rewards.permission", name));
+        Stream.concat(ranks, granted).forEach(line -> player.sendSystemMessage(line.copy().withStyle(ChatFormatting.GREEN)));
     }
 
     public void logDelivered(ServerPlayer player, PendingReward reward, Prepared prepared) {

@@ -703,7 +703,7 @@
   "gui.arffornia.paths.quests": "Your quests. Click one to keep it on screen.",
   "gui.arffornia.paths.no_quest": "No quest right now. More open with the next stage.",
   "gui.arffornia.paths.missing.goal": "Finish the goal “%s” first.",
-  "gui.arffornia.paths.missing.machine": "Build a machine first, such as the Smelter.",
+  "gui.arffornia.paths.missing.machine": "Needs a machine, such as the Smelter.",
   "gui.arffornia.paths.gain": "+%s points",
   "gui.arffornia.paths.progress": "%s / %s",
   "gui.arffornia.paths.button": "My path",

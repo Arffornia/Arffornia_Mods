@@ -16,7 +16,8 @@ public sealed interface RewardEntry {
     Pattern PERMISSION_NODE = Pattern.compile("^[a-z0-9_-]+(\\.[a-z0-9_-]+)*$");
     /** LuckPerms parses these prefixes as groups or meta, not as plain permissions. */
     Pattern SPECIAL_NODE = Pattern.compile("^(group|prefix|suffix|meta|weight|displayname)\\..*");
-    Pattern GROUP = Pattern.compile("^[a-z0-9_-]{1,36}$");
+    /** LuckPerms allows any letter, and ranks of the pack have accents: ingénieur, maître-d’atelier. */
+    Pattern GROUP = Pattern.compile("^[\\p{Ll}0-9_’'-]{1,36}$");
     int MAX_ITEM_COUNT = 2304;
     int MAX_BOX_COUNT = 64;
     int MAX_KEY_COUNT = 64;

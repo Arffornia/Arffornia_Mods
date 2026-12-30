@@ -14,6 +14,8 @@ import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.nbt.NbtAccounter;
 import net.minecraft.nbt.NbtIo;
+import net.minecraft.network.chat.Component;
+import net.minecraft.network.chat.contents.TranslatableContents;
 import net.minecraft.server.level.ServerPlayer;
 import fr.thegostsniperfr.arffornia.item.ModItems;
 import net.minecraft.world.entity.item.ItemEntity;
@@ -329,6 +331,31 @@ public final class RewardHandlerGameTests {
             helper.assertTrue(client.claimKeys.isEmpty(), "a 37-slot reward is never claimed");
             helper.assertTrue(player.getInventory().countItem(Items.DIAMOND) == 0, "nothing given");
             helper.assertTrue(nothingDropped(helper, player), "nothing dropped");
+        });
+    }
+
+    @GameTest(template = "platform", timeoutTicks = 100)
+    public static void aRewardThatCannotBeGivenYetIsNotReportedAsClaimed(GameTestHelper helper) {
+        List<String> told = new CopyOnWriteArrayList<>();
+        ServerPlayer player = new FakePlayer(helper.getLevel(), new GameProfile(UUID.randomUUID(), "claimer")) {
+            @Override
+            public void sendSystemMessage(Component message) {
+                if (message.getContents() instanceof TranslatableContents text) {
+                    told.add(text.getKey());
+                }
+            }
+        };
+        player.setPos(helper.absoluteVec(new Vec3(1, 2, 1)));
+        PendingReward given = diamonds(GameTestIds.next(), 2);
+        PendingReward waiting = new PendingReward(GameTestIds.next(), "shop", List.of(new RewardEntry.Rank("not_allowed")));
+        ScriptedClient client = new ScriptedClient();
+        client.pending.add(new RewardsClient.PendingResult.Found(List.of(given, waiting)));
+        client.claims.add(new RewardsClient.ClaimResult.Claimed(given));
+        RewardHandler handler = new RewardHandler(client, helper.getLevel().getServer(), uuid -> player);
+
+        runTwice(helper, handler, player, () -> {
+            helper.assertTrue(told.contains("chat.arffornia.rewards.unsupported") && told.contains("chat.arffornia.rewards.partial"), "one given, one waiting, told " + told);
+            helper.assertTrue(!told.contains("chat.arffornia.rewards.all_claimed"), "not everything was claimed, told " + told);
         });
     }
 

@@ -58,6 +58,8 @@ public final class QuestGameTests {
     private static final String COGS = "arffornia:workshop/test_cogs";
     private static final String ADVANCEMENT = "arffornia:workshop/test_advancement";
     private static final String PIPES = "arffornia:workshop/test_pipes";
+    private static final String PARTS = "arffornia:workshop/test_parts";
+    private static final String MORE_PARTS = "arffornia:workshop/test_more_parts";
     private static final String WHEAT = "arffornia:workshop/test_wheat";
 
     private QuestGameTests() {
@@ -82,6 +84,8 @@ public final class QuestGameTests {
                 quest("arffornia:workshop/test_later", 1,
                         "{\"trigger\": \"item_crafted\", \"item\": \"minecraft:clock\", \"conditions\": [{\"type\": \"stage_at_least\", \"n\": 2}]}"),
                 quest("arffornia:workshop/test_unknown_stat", 5, "{\"trigger\": \"stat_reached\", \"stat\": \"minecraft:custom:minecraft.not_a_stat\"}"),
+                quest(PARTS, 10, "{\"trigger\": \"machine_output\", \"count\": true}"),
+                quest(MORE_PARTS, 100, "{\"trigger\": \"machine_output\", \"count\": true, \"conditions\": []}"),
                 quest("arffornia:workshop/test_missing_mod", 1, "{\"trigger\": \"item_crafted\", \"item\": \"not_installed:gear\"}")) + "]}"));
     }
 
@@ -198,7 +202,7 @@ public final class QuestGameTests {
         List<String> shown = Quests.open(player).stream().map(QuestDef::id).toList();
         craftClocks(player, 1);
 
-        helper.assertTrue(shown.equals(List.of(COGS, ADVANCEMENT, PIPES, WHEAT)), "nothing unreadable, locked or from a missing mod, got " + shown);
+        helper.assertTrue(shown.equals(List.of(COGS, ADVANCEMENT, PIPES, WHEAT, PARTS, MORE_PARTS)), "nothing unreadable, locked or from a missing mod, got " + shown);
         helper.assertTrue(reports(player).isEmpty(), "and none of those is finished by accident, got " + reports(player));
         helper.assertTrue(Quests.open(player).stream().filter(quest -> quest.id().equals(COGS)).mapToLong(quest -> Quests.progress(player, quest)).sum() == 1,
                 "the others still count");
@@ -398,6 +402,46 @@ public final class QuestGameTests {
                 "the clocks are proposed, got " + NextSteps.of(player));
         leaveServer(player);
         helper.succeed();
+    }
+
+    /** A new explorer saw "6 biomes", "30 biomes" and "45 biomes", and none of the easy quests beside them. */
+    @GameTest(template = "platform", batch = BATCH)
+    public static void theSameThingToDoIsProposedOnceWithItsNearestTarget(GameTestHelper helper) {
+        ServerPlayer player = onWorkshopPath(helper);
+        TriggerBus.fire(player, TriggerEvent.of("machine_output", Map.of("machine", "arffornia:smelter")).withAmount(5));
+
+        List<String> proposed = Quests.next(player).stream().map(QuestDef::id).toList();
+        long further = Quests.open(player).stream().filter(quest -> quest.id().equals(MORE_PARTS)).mapToLong(quest -> Quests.progress(player, quest)).sum();
+
+        helper.assertTrue(proposed.size() == 3 && proposed.getFirst().equals(PARTS) && !proposed.contains(MORE_PARTS), "the nearest one and two other quests, got " + proposed);
+        helper.assertTrue(further == 5, "the further one still counts, got " + further);
+        leaveServer(player);
+        helper.succeed();
+    }
+
+    @GameTest(template = "platform", batch = BATCH, timeoutTicks = 200)
+    public static void aFrozenWebsiteStillLetsThePlayerReadTheirQuests(GameTestHelper helper) {
+        ServerPlayer player = onWorkshopPath(helper);
+        PathMeeting.forget(player.getUUID());
+        CompletableFuture<Void> answer = website().delayMeetingOf(player.getUUID());
+
+        PathMeeting.open(player);
+
+        helper.startSequence()
+                .thenWaitUntil(() -> helper.assertTrue(PathMeetingGameTests.shown(player).isPresent(), "the screen opens without the website"))
+                .thenExecute(() -> {
+                    ClientboundPathsPacket shown = PathMeetingGameTests.shown(player).orElseThrow();
+                    helper.assertTrue(shown.status() == ClientboundPathsPacket.Status.UNAVAILABLE, "says the website is silent, got " + shown.status());
+                    helper.assertTrue(shown.standing().filter(mine -> !mine.quests().isEmpty()).isPresent(), "with the quests the game remembers");
+                    answer.complete(null);
+                })
+                .thenIdle(3)
+                .thenExecute(() -> {
+                    helper.assertTrue(PathMeetingGameTests.shown(player).orElseThrow().status() == ClientboundPathsPacket.Status.UNAVAILABLE,
+                            "a late answer does not open the screen again");
+                    leaveServer(player);
+                })
+                .thenSucceed();
     }
 
     @GameTest(template = "platform", batch = BATCH)

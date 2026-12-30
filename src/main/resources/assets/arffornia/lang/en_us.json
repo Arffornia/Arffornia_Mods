@@ -711,7 +711,7 @@
   "toast.arffornia.recap.post": "See what to bring at the launch post.",
   "name.arffornia.titled": "%1$s · %2$s",
   "arffornia.text.pick": "%1$s",
-  "gui.arffornia.paths.unavailable_short": "The website is down.",
+  "gui.arffornia.paths.unavailable_short": "Website down, your points are kept.",
   "gui.arffornia.paths.lead_chosen_ahead": "Take your kit. You already have a few points.",
   "gui.arffornia.paths.current": "Your path now",
   "gui.arffornia.paths.reopen": "Open it again: %cap:Esc%, then %s",

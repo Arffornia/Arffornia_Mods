@@ -60,6 +60,11 @@ public record RocketShow(Size size, int level, long leverTick, boolean holding, 
         return leverTick + Math.round(timing().end * 20);
     }
 
+    /** When the tower has set the rocket down on its pad again. */
+    public long seatedTick() {
+        return leverTick + (long) Math.ceil(timing().seated() * 20);
+    }
+
     public RocketShow jump(double seconds, long tick) {
         return holding ? held(size, level, seconds) : at(size, level, tick - Math.round(seconds * 20));
     }

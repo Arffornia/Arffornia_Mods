@@ -7,8 +7,6 @@ import fr.thegostsniperfr.arffornia.util.ServerLang;
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.ClickEvent;
-import net.minecraft.network.chat.Component;
-import net.minecraft.network.chat.HoverEvent;
 import net.minecraft.network.chat.MutableComponent;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
@@ -33,7 +31,7 @@ public final class RocketIsland implements TutorialHooks {
     public static final RocketIsland INSTANCE = new RocketIsland();
     public static final String COMMAND = "rocket";
 
-    public enum Visit { ARRIVED, OFF, IN_TUTORIAL, NOT_STANDING, HURT }
+    public enum Visit { ARRIVED, OFF, IN_TUTORIAL, NOT_STANDING, HURT, WITH_A_PARROT }
 
     private static final int ROW = -2;
     /** Above any land of the End, where the GameTests run this dimension. */
@@ -75,6 +73,10 @@ public final class RocketIsland implements TutorialHooks {
         if (player.getLastDamageSource() != null) {
             return Visit.HURT;
         }
+        // It would leave their shoulder at the first jump, and the dimension lets no animal in: it would be gone for good.
+        if (!player.getShoulderEntityLeft().isEmpty() || !player.getShoulderEntityRight().isEmpty()) {
+            return Visit.WITH_A_PARROT;
+        }
         PlotLandmark.build(level, CONTROLLER);
         PlotAllocator.current().ifPresent(plots -> plots.leaveQueue(player.getUUID()));
         PlotAllocator.swapInventory(player, "the rocket's island");
@@ -104,6 +106,10 @@ public final class RocketIsland implements TutorialHooks {
         if (leave(player)) {
             return 1;
         }
+        if (isAstray(player)) {
+            PlotAllocator.sendHome(player);
+            return 1;
+        }
         Visit visit = visit(player);
         String refusal = switch (visit) {
             case ARRIVED -> null;
@@ -111,6 +117,7 @@ public final class RocketIsland implements TutorialHooks {
             case IN_TUTORIAL -> "chat.arffornia.station.in_tutorial";
             case NOT_STANDING -> "chat.arffornia.island.not_standing";
             case HURT -> "chat.arffornia.island.hurt";
+            case WITH_A_PARROT -> "chat.arffornia.island.parrot";
         };
         if (refusal != null) {
             player.sendSystemMessage(ServerLang.translatable(refusal).withStyle(ChatFormatting.RED));
@@ -118,10 +125,15 @@ public final class RocketIsland implements TutorialHooks {
         return visit == Visit.ARRIVED ? 1 : 0;
     }
 
+    /** An operator who left the island with another command: their items still wait for them. */
+    private static boolean isAstray(ServerPlayer player) {
+        return TutorialDimension.hasSavedInventory(player) && !TutorialDimension.isIn(player)
+                && Tutorials.sessionOf(player.getUUID()).filter(session -> session.plot() != null).isEmpty();
+    }
+
     static MutableComponent command(String key) {
         return ServerLang.translatable(key).withStyle(style -> style.withColor(ChatFormatting.YELLOW).withUnderlined(true)
-                .withClickEvent(new ClickEvent(ClickEvent.Action.RUN_COMMAND, "/" + COMMAND))
-                .withHoverEvent(new HoverEvent(HoverEvent.Action.SHOW_TEXT, Component.literal("/" + COMMAND))));
+                .withClickEvent(new ClickEvent(ClickEvent.Action.RUN_COMMAND, "/" + COMMAND)));
     }
 
     static void tick(MinecraftServer server) {
@@ -184,7 +196,6 @@ public final class RocketIsland implements TutorialHooks {
 
     private static void arrive(ServerPlayer player, ServerLevel level) {
         BoundingBox islet = ground();
-        player.fallDistance = 0;
         PlotAllocator.teleport(player, level, islet.getCenter().getX() + 0.5, CONTROLLER.getY(), islet.maxZ() - 0.5, 180, -15);
     }
 

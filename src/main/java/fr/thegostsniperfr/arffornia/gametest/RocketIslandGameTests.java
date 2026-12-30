@@ -3,10 +3,14 @@ package fr.thegostsniperfr.arffornia.gametest;
 import com.mojang.authlib.GameProfile;
 import fr.thegostsniperfr.arffornia.Arffornia;
 import fr.thegostsniperfr.arffornia.config.TutorialConfig;
+import fr.thegostsniperfr.arffornia.progression.MilestoneResult;
 import fr.thegostsniperfr.arffornia.progression.ModAttachments;
 import fr.thegostsniperfr.arffornia.tutorial.RocketIsland;
 import fr.thegostsniperfr.arffornia.tutorial.RocketIsland.Visit;
+import fr.thegostsniperfr.arffornia.tutorial.TutorialDef;
 import fr.thegostsniperfr.arffornia.tutorial.TutorialDimension;
+import fr.thegostsniperfr.arffornia.tutorial.TutorialSandbox;
+import fr.thegostsniperfr.arffornia.tutorial.Tutorials;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.gametest.framework.AfterBatch;
@@ -21,6 +25,7 @@ import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
+import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.storage.LevelResource;
 import net.minecraft.world.phys.BlockHitResult;
@@ -136,6 +141,80 @@ public final class RocketIslandGameTests {
                     GameTestPlayers.leave(player);
                 })
                 .thenSucceed();
+    }
+
+    @GameTest(template = "platform", batch = OPEN, timeoutTicks = 400)
+    public static void aVisitorWhoGoesHomeWhileFallingLandsUnhurt(GameTestHelper helper) {
+        ServerPlayer player = standing(helper);
+        go(helper, player);
+
+        player.fallDistance = 12;
+        RocketIsland.leave(player);
+
+        helper.startSequence()
+                .thenWaitUntil(() -> helper.assertTrue(!RocketIsland.isOn(player), "still on the island"))
+                .thenExecute(() -> {
+                    float carried = player.fallDistance;
+                    GameTestPlayers.leave(player);
+                    helper.assertTrue(carried == 0, "the fall stays there, got " + carried);
+                })
+                .thenSucceed();
+    }
+
+    @GameTest(template = "platform", batch = OPEN, timeoutTicks = 100)
+    public static void aLessonFollowedAtHomeWaitsDuringTheWalkAndSurvivesADeath(GameTestHelper helper) {
+        ServerPlayer player = standing(helper);
+        TutorialDef lesson = TutorialEngineGameTests.register("arffornia_test:island_lesson", """
+                {"format": "arffornia.tutorial/1", "id": "$ID", "version": 1, "title": {"en": "Lesson"}, "minutes": 1,
+                 "space": {"type": "world"}, "rewards": [], "steps": STEPS}
+                """.replace("STEPS", TutorialPlotGameTests.WAIT_FOREVER));
+        Tutorials.begin(player, lesson.id(), "command");
+        go(helper, player);
+
+        boolean isTargeted = TutorialSandbox.target(player, "tutorial/first_power");
+        boolean isDelivered = TutorialSandbox.deliver(player, "tutorial/first_power") == MilestoneResult.COMPLETED;
+        player.kill();
+        ServerPlayer respawned = player.server.getPlayerList().respawn(player, false, Entity.RemovalReason.KILLED);
+
+        boolean isStillFollowed = Tutorials.sessionOf(player.getUUID()).filter(session -> session.def().id().equals(lesson.id())).isPresent();
+        GameTestPlayers.leave(respawned);
+        helper.assertTrue(!isTargeted && !isDelivered, "no goal of the real world moves from the island");
+        helper.assertTrue(isStillFollowed, "the lesson goes on at home");
+        helper.succeed();
+    }
+
+    @GameTest(template = "platform", batch = OPEN, timeoutTicks = 100)
+    public static void aPlayerWithAParrotOnTheShoulderIsAskedToLetItDown(GameTestHelper helper) {
+        ServerPlayer player = standing(helper);
+        CompoundTag parrot = new CompoundTag();
+        parrot.putString("id", "minecraft:parrot");
+        helper.assertTrue(player.setEntityOnShoulder(parrot), "a parrot on the shoulder");
+
+        Visit visit = RocketIsland.visit(player);
+
+        boolean isKept = !player.getShoulderEntityLeft().isEmpty();
+        GameTestPlayers.leave(player);
+        helper.assertTrue(visit == Visit.WITH_A_PARROT && isKept, "refused with the parrot kept, got " + visit);
+        helper.succeed();
+    }
+
+    /** An operator can leave the dimension with a command of their own; the walk still ends with {@code /rocket}. */
+    @GameTest(template = "platform", batch = OPEN, timeoutTicks = 100)
+    public static void aVisitorWhoLeftAnotherWayStillGetsTheirItemsBack(GameTestHelper helper) {
+        ServerPlayer player = standing(helper);
+        Before before = Before.of(player);
+        go(helper, player);
+        player.server.getPlayerList().op(player.getGameProfile());
+        player.setGameMode(GameType.CREATIVE);
+        player.teleportTo(helper.getLevel(), before.at().x + 3, before.at().y, before.at().z, 0, 0);
+        helper.assertTrue(!TutorialDimension.isIn(player), "left with a teleport of their own");
+
+        RocketIsland.toggle(player);
+
+        player.server.getPlayerList().deop(player.getGameProfile());
+        before.assertBack(helper, player);
+        GameTestPlayers.leave(player);
+        helper.succeed();
     }
 
     @GameTest(template = "platform", batch = OPEN, timeoutTicks = 100)

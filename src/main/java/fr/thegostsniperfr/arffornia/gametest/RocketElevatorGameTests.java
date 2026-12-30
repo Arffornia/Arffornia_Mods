@@ -76,7 +76,7 @@ public final class RocketElevatorGameTests {
     private RocketElevatorGameTests() {
     }
 
-    private static ArfforniaApiDtos.MilestoneRequirement asks(String item, int count) {
+    static ArfforniaApiDtos.MilestoneRequirement asks(String item, int count) {
         return new ArfforniaApiDtos.MilestoneRequirement("minecraft:" + item, item, count);
     }
 

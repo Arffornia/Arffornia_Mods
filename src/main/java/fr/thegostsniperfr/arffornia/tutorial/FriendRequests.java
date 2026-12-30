@@ -18,6 +18,8 @@ final class FriendRequests {
     /** Kept when a player logs out: a new login must not shorten the wait. */
     private final Map<Pair, Long> quietUntil = new HashMap<>();
     private final Map<UUID, Teleport> teleports = new HashMap<>();
+    /** Asker to friend: a teleport to offer once neither is in a tutorial. */
+    private final Map<UUID, UUID> waiting = new HashMap<>();
 
     /** False while {@code asker} must wait before asking {@code friend} again. */
     boolean ask(UUID asker, UUID friend, long now) {
@@ -45,7 +47,24 @@ final class FriendRequests {
     }
 
     void offerTeleport(UUID asker, UUID friend, long now) {
+        waiting.remove(asker);
         teleports.put(asker, new Teleport(friend, now + TELEPORT_MILLIS));
+    }
+
+    void offerTeleportLater(UUID asker, UUID friend) {
+        teleports.remove(asker);
+        waiting.put(asker, friend);
+    }
+
+    /** Asker to friend, for each teleport that waits for {@code player}. */
+    Map<UUID, UUID> waitingFor(UUID player) {
+        Map<UUID, UUID> found = new HashMap<>(waiting);
+        found.entrySet().removeIf(pair -> !pair.getKey().equals(player) && !pair.getValue().equals(player));
+        return found;
+    }
+
+    void forgetWaiting(UUID asker) {
+        waiting.remove(asker);
     }
 
     /** Uses the one teleport of {@code asker} to {@code friend}; false when there is none or it expired. */
@@ -61,5 +80,6 @@ final class FriendRequests {
     void forget(UUID player) {
         pendingUntil.keySet().removeIf(pair -> pair.asker().equals(player) || pair.friend().equals(player));
         teleports.remove(player);
+        waiting.entrySet().removeIf(pair -> pair.getKey().equals(player) || pair.getValue().equals(player));
     }
 }

@@ -409,7 +409,7 @@ public final class RewardHandlerGameTests {
         ServerPlayer player = player(helper);
         fill(player, 36);
         ScriptedClient client = new ScriptedClient();
-        client.pending.add(new RewardsClient.PendingResult.Found(List.of(keys(GameTestIds.next(), 1))));
+        client.pending.add(new RewardsClient.PendingResult.Found(List.of(diamonds(GameTestIds.next(), 1))));
         RewardHandler handler = new RewardHandler(client, helper.getLevel().getServer(), uuid -> player);
 
         handler.onPlayerJoined(player).whenComplete((ignored, error) -> helper.getLevel().getServer().execute(() -> {

@@ -9,7 +9,7 @@ navigation:
 # Les bases du modpack
 
 Ce que tout joueur moddé sait et que personne ne te dit. Les touches sont celles du pack ; les tiennes sont dans
-**Options, Contrôles, Touches**.
+**Options, Contrôles, Assignation des touches**.
 
 ## Les recettes
 
@@ -40,9 +40,22 @@ accroupis-toi dessus, pour tout reprendre. `/back` t'y ramène : voir [Rentrer c
 
 `/ftbteams msg salut` n'écrit qu'à ton équipe. `/tutorial`, puis **Rejoindre un ami**, te met dans l'équipe d'un ami.
 
+## Tes récompenses
+
+Quand une récompense t'attend, le tchat te le dit. Fais de la place dans ton inventaire, ouvre le tchat avec `T` et clique
+la commande orange, ou tape `/arffornia shop claim_reward`.
+
+- Les kits de ta voie ont aussi un bouton : appuie sur `Échap`, puis **Ma voie** et **Prendre mon kit**.
+- Les clés de coffre arrivent toutes seules dans ton inventaire. Utilise-les sur les coffres près du point de départ : un clic droit avec ta Boussole du départ t'y ramène.
+
+## Menus trop petits ou trop grands
+
+Dans **Options, Graphismes**, la **Taille de l'interface** règle la taille des menus, des cases et des textes. **Auto**
+prend la plus grande que ta fenêtre permet.
+
 ## Si le jeu rame
 
-Dans **Options, Options graphiques**, change d'abord ceci, dans cet ordre :
+Dans **Options, Graphismes**, change d'abord ceci, dans cet ordre :
 
 1. Les shaders : coupe-les.
 2. La distance d'affichage : 8 chunks ou moins.

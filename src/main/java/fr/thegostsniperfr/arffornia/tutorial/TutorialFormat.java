@@ -55,8 +55,11 @@ public final class TutorialFormat {
             Map.entry("claim_entered", new Trigger(Args.of(NONE, Set.of("foreign", "own")), Source.EVENT)),
             Map.entry("player_died", new Trigger(Args.of(NONE, Set.of("damage_type")), Source.EVENT)),
             Map.entry("night", new Trigger(Args.of(NONE, NONE), Source.EVENT)),
+            Map.entry("biomes_explored", new Trigger(Args.of(NONE, Set.of("min_value")), Source.EVENT)),
+            Map.entry("reward_waiting", new Trigger(Args.of(NONE, NONE), Source.EVENT)),
             Map.entry("station_left", new Trigger(Args.of(NONE, NONE), Source.EVENT)),
             Map.entry("screen_opened", new Trigger(Args.of(NONE, Set.of("screen")), Source.CLIENT)),
+            Map.entry("pause_menu_closed", new Trigger(Args.of(NONE, NONE), Source.CLIENT)),
             Map.entry("cinematic_done", new Trigger(Args.of(NONE, NONE), Source.CLIENT)),
             Map.entry("confirm", new Trigger(Args.of(NONE, NONE), Source.CLIENT)),
             Map.entry("wait", new Trigger(Args.of(Set.of("seconds"), NONE), Source.TICK)));

@@ -427,13 +427,13 @@ public final class TutorialContentGameTests {
     }
 
     @GameTest(template = "platform")
-    public static void thePauseMenuSaysOnceWhereTheSettingsAre(GameTestHelper helper) {
+    public static void closingThePauseMenuSaysOnceWhereTheSettingsAre(GameTestHelper helper) {
         ServerPlayer player = playerOn(helper);
 
         Tutorials.clientReport(player, TriggerEvent.of("screen_opened", Map.of("screen", "inventory")));
         boolean wasEarly = player.getData(ModAttachments.TUTORIALS).tipSeen(tip("settings"));
-        Tutorials.clientReport(player, TriggerEvent.of("screen_opened", Map.of("screen", "pause")));
-        Tutorials.clientReport(player, TriggerEvent.of("screen_opened", Map.of("screen", "pause")));
+        Tutorials.clientReport(player, TriggerEvent.of("pause_menu_closed"));
+        Tutorials.clientReport(player, TriggerEvent.of("pause_menu_closed"));
 
         List<String> log = player.getData(ModAttachments.TUTORIALS).tipsLog();
         leaveServer(player);

@@ -624,6 +624,76 @@
           "seconds": 1
         }
       ]
+    },
+    {
+      "id": "zoom",
+      "objective": "tutorial.arffornia.field_guide.zoom.text",
+      "category": "basics",
+      "priority": "normal",
+      "complete_when": {
+        "trigger": "biomes_explored",
+        "min_value": 2
+      },
+      "on_complete": [
+        {
+          "type": "toast",
+          "text": "tutorial.arffornia.field_guide.zoom.text",
+          "icon": "minecraft:spyglass",
+          "known": "basics"
+        }
+      ],
+      "solution": [
+        {
+          "type": "wait",
+          "seconds": 1
+        }
+      ]
+    },
+    {
+      "id": "settings",
+      "objective": "tutorial.arffornia.field_guide.settings.text",
+      "category": "basics",
+      "priority": "high",
+      "complete_when": {
+        "trigger": "pause_menu_closed"
+      },
+      "on_complete": [
+        {
+          "type": "toast",
+          "text": "tutorial.arffornia.field_guide.settings.text",
+          "icon": "minecraft:comparator",
+          "known": "basics"
+        }
+      ],
+      "solution": [
+        {
+          "type": "client_report",
+          "trigger": "pause_menu_closed"
+        }
+      ]
+    },
+    {
+      "id": "rewards",
+      "objective": "tutorial.arffornia.field_guide.rewards.text",
+      "category": "basics",
+      "priority": "high",
+      "complete_when": {
+        "trigger": "reward_waiting"
+      },
+      "on_complete": [
+        {
+          "type": "toast",
+          "text": "tutorial.arffornia.field_guide.rewards.text",
+          "icon": "minecraft:chest",
+          "known": "basics"
+        }
+      ],
+      "solution": [
+        {
+          "type": "wait",
+          "seconds": 1
+        }
+      ]
     }
   ]
 }

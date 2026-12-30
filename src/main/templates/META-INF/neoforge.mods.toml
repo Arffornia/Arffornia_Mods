@@ -88,6 +88,11 @@ requiredMods=["integratedterminals"]
 config="${mod_id}.pneumaticcraft.mixins.json"
 requiredMods=["pneumaticcraft"]
 
+# Create moves and breaks blocks without any player event: claims are checked there.
+[[mixins]]
+config="${mod_id}.create.mixins.json"
+requiredMods=["create"]
+
 # A dependency - use the . to indicate dependency for a specific modid. Dependencies are optional.
 [[dependencies.${mod_id}]] #optional
     # the modid of the dependency

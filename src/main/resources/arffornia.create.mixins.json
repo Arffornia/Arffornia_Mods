@@ -1,0 +1,18 @@
+{
+  "required": true,
+  "minVersion": "0.8",
+  "package": "fr.thegostsniperfr.arffornia.mixin.compat.create",
+  "compatibilityLevel": "JAVA_21",
+  "mixins": [
+    "BlockBreakingKineticMixin",
+    "ContraptionActorMixin",
+    "ContraptionMixin",
+    "SawBlockMixin",
+    "SawMovementMixin",
+    "SchematicannonMixin",
+    "TreeAccessor"
+  ],
+  "injectors": {
+    "defaultRequire": 1
+  }
+}

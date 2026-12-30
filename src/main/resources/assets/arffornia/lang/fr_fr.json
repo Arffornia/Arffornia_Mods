@@ -711,7 +711,7 @@
   "toast.arffornia.recap.post": "Va voir quoi apporter au poste de lancement.",
   "name.arffornia.titled": "%1$s · %2$s",
   "arffornia.text.pick": "%2$s",
-  "gui.arffornia.paths.unavailable_short": "Le site est en panne.",
+  "gui.arffornia.paths.unavailable_short": "Site en panne, points gardés.",
   "gui.arffornia.paths.lead_chosen_ahead": "Prends ton kit. Tu as déjà quelques points.",
   "gui.arffornia.paths.current": "Ta voie actuelle",
   "gui.arffornia.paths.reopen": "Pour la rouvrir : %cap:Échap%, puis %s",

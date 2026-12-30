@@ -1,5 +1,6 @@
 package fr.thegostsniperfr.arffornia.paths;
 
+import com.google.gson.JsonObject;
 import fr.thegostsniperfr.arffornia.Arffornia;
 import fr.thegostsniperfr.arffornia.achievement.AchievementCatalogue;
 import fr.thegostsniperfr.arffornia.achievement.AchievementState;
@@ -34,9 +35,11 @@ import java.nio.file.Path;
 import java.util.Collection;
 import java.util.Comparator;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.Set;
 import java.util.UUID;
 import java.util.concurrent.CompletableFuture;
 import java.util.function.Consumer;
@@ -212,10 +215,12 @@ public final class Quests {
                 .filter(quest -> !state.has(quest.id(), QuestDef.DONE) && isOpen(player, quest)).toList();
     }
 
-    /** The few quests worth showing: the most advanced first, then the easiest. */
+    /** The few quests worth showing: the most advanced first, then the easiest. Of several targets for the same thing, the nearest. */
     public static List<QuestDef> next(ServerPlayer player) {
+        Set<JsonObject> shown = new HashSet<>();
         return open(player).stream().sorted(Comparator.comparingDouble((QuestDef quest) -> -(double) progress(player, quest) / quest.target())
-                .thenComparingInt(quest -> BANDS.indexOf(quest.band()))).limit(SHOWN).toList();
+                .thenComparingInt(quest -> BANDS.indexOf(quest.band())))
+                .filter(quest -> shown.add(quest.whatToDo())).limit(SHOWN).toList();
     }
 
     /** Where the player stands on {@code path}, their active one, for its screen. */

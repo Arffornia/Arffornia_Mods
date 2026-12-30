@@ -11,10 +11,12 @@ import net.minecraft.Util;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
+import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.item.ItemStack;
 
 import java.util.Arrays;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
@@ -37,6 +39,10 @@ public final class PathMeeting {
     private static final Map<UUID, Long> CHOSE_AT = new ConcurrentHashMap<>();
     /** How long an answer serves again, and how long a player waits between two choices. */
     private static final long REST_MS = 5000;
+    /** Past this, the paths open with what the game remembers instead of leaving the click without an answer. */
+    private static final int PATIENCE_TICKS = 20 * 2;
+    /** Who asked for the paths and still sees nothing, with the tick their patience ends. */
+    private static final Map<UUID, Integer> WAITING = new HashMap<>();
     private static volatile PathsClient client;
 
     private record Answer(PathsClient.Meeting meeting, long at) {
@@ -104,11 +110,28 @@ public final class PathMeeting {
     public static void forget(UUID player) {
         LAST.remove(player);
         CHOSE_AT.remove(player);
+        WAITING.remove(player);
     }
 
     /** Opens the four paths; a website that does not answer is said on the same screen. */
     public static void open(ServerPlayer player) {
-        meet(player, (online, meeting) -> show(online, meeting, meeting == null ? Status.UNAVAILABLE : Status.OPEN));
+        WAITING.put(player.getUUID(), player.server.getTickCount() + PATIENCE_TICKS);
+        meet(player, (online, meeting) -> {
+            if (WAITING.remove(online.getUUID()) != null) {
+                show(online, meeting, meeting == null ? Status.UNAVAILABLE : Status.OPEN);
+            }
+        });
+    }
+
+    static void tick(MinecraftServer server) {
+        WAITING.entrySet().removeIf(waiting -> {
+            boolean isOver = server.getTickCount() >= waiting.getValue();
+            ServerPlayer online = isOver ? server.getPlayerList().getPlayer(waiting.getKey()) : null;
+            if (online != null && !CHOOSING.contains(online.getUUID())) {
+                show(online, null, Status.UNAVAILABLE);
+            }
+            return isOver;
+        });
     }
 
     /** After the tour: only a player without a path meets them. {@code otherwise} is for who has one, or when the website is silent. */
@@ -135,6 +158,7 @@ public final class PathMeeting {
             return;
         }
         CHOSE_AT.put(player.getUUID(), Util.getMillis());
+        WAITING.remove(player.getUUID());
         // The website refuses a quest of a path the player left: what they finished on this one goes first.
         Quests.flush(player.server, player.getUUID()).thenCompose(sent -> client().choose(player.getUUID(), key)).whenCompleteAsync((choice, error) -> {
             CHOOSING.remove(player.getUUID());

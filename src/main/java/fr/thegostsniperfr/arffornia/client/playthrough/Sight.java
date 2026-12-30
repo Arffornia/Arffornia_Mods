@@ -10,6 +10,7 @@ import org.jetbrains.annotations.Nullable;
 import java.util.Arrays;
 import java.util.Comparator;
 import java.util.List;
+import java.util.function.Predicate;
 
 /**
  * Where to point the crosshair to hit a block. The player's spot is chosen and the view is turned with this one answer:
@@ -20,6 +21,8 @@ final class Sight {
     static final float TURN_TOLERANCE = 0.6f;
     /** A little under the game's own 4.5 blocks. */
     private static final double REACH = 4.4;
+    static final double EYE_HEIGHT = 1.62;
+    static final double SNEAKING_EYE_HEIGHT = 1.27;
     private static final double FACE = 0.49;
     private static final double[][] ON_FACE = {{0, 0}, {0.3, 0}, {-0.3, 0}, {0, 0.3}, {0, -0.3}};
 
@@ -49,6 +52,18 @@ final class Sight {
             }
         }
         return null;
+    }
+
+    /** True when a player whose feet are at {@code feet} can click a face beside {@code pos}, the one on the side {@code only} when given: they sneak for that one. */
+    static boolean canPlaceFrom(Ray ray, Predicate<BlockPos> solid, Vec3 feet, BlockPos pos, @Nullable Direction only) {
+        Vec3 eye = feet.add(0, only == null ? EYE_HEIGHT : SNEAKING_EYE_HEIGHT, 0);
+        for (Direction side : only == null ? Direction.values() : new Direction[] {only}) {
+            BlockPos against = pos.relative(side);
+            if (solid.test(against) && aimPoint(ray, eye, against, side.getOpposite()) != null) {
+                return true;
+            }
+        }
+        return false;
     }
 
     private static boolean isSteady(Ray ray, Vec3 eye, Vec3 point, BlockPos pos, @Nullable Direction only) {

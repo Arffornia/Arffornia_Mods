@@ -742,7 +742,7 @@ final class Hands {
 
     /** Client thread. */
     private boolean seesFromAnywhereIn(BlockPos cell, BlockPos pos) {
-        Vec3 eye = Vec3.atBottomCenterOf(cell).add(0, 1.62, 0);
+        Vec3 eye = Vec3.atBottomCenterOf(cell).add(0, Sight.EYE_HEIGHT, 0);
         return seesNow(eye, pos, null) && Direction.Plane.HORIZONTAL.stream().allMatch(side -> seesNow(eye.relative(side, WALK_END), pos, null));
     }
 

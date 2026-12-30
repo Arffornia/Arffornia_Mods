@@ -82,12 +82,15 @@ class SightTest {
         Set<BlockPos> blocks = Set.of(machine);
         Sight.Ray ray = through(blocks);
 
+        int spots = 0;
         for (double distance = 1; distance <= 4.4; distance += 0.1) {
             Vec3 feet = new Vec3(0.5, 0, 0.5 - distance);
             if (Sight.canPlaceFrom(ray, blocks::contains, feet, machine.above(), Direction.DOWN)) {
+                spots++;
                 Vec3 sneaking = feet.add(0, Sight.SNEAKING_EYE_HEIGHT, 0);
                 assertNotNull(Sight.aimPoint(ray, sneaking, machine, Direction.UP), "from " + distance + " blocks away");
             }
         }
+        assertTrue(spots > 10, "spots found: " + spots);
     }
 }

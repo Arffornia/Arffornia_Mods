@@ -1,15 +1,19 @@
 package fr.thegostsniperfr.arffornia.client.playthrough;
 
+import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
 import com.mojang.blaze3d.platform.InputConstants;
 import fr.thegostsniperfr.arffornia.client.tutorial.TutorialClient;
 import fr.thegostsniperfr.arffornia.client.tutorial.TutorialWidgetHost;
 import fr.thegostsniperfr.arffornia.client.web.PlaythroughWeb;
+import it.unimi.dsi.fastutil.longs.Long2ObjectMap;
 import net.minecraft.client.KeyMapping;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
 import net.minecraft.client.gui.screens.inventory.InventoryScreen;
+import net.minecraft.client.multiplayer.ClientLevel;
+import net.minecraft.client.multiplayer.prediction.BlockStatePredictionHandler;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.registries.BuiltInRegistries;
@@ -22,6 +26,7 @@ import net.minecraft.world.inventory.Slot;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.ClipContext;
+import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
@@ -31,6 +36,7 @@ import org.lwjgl.glfw.GLFWNativeX11;
 
 import org.jetbrains.annotations.Nullable;
 
+import java.lang.reflect.Field;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
@@ -53,7 +59,8 @@ final class Hands {
 
     private static final double WALK_SPEED = 4.317;
     private static final long HUMAN_PAUSE_MS = 250;
-    private static final String PAGE_SIZE = "innerWidth + 'x' + innerHeight + ' @' + devicePixelRatio";
+    /** How far from the centre of a cell a walk may end: a view that only the centre has is no use. */
+    private static final double WALK_END = 0.3;
 
     private final PlaythroughRun run;
     private final Minecraft mc = Minecraft.getInstance();
@@ -460,11 +467,12 @@ final class Hands {
     }
 
     /**
-     * Presses and releases {@code xKey} (an X key name or key code), then turns the wheel over the page's header: a Ctrl
-     * the page still believes held would zoom it.
+     * Presses and releases {@code xKey} (an X key name or key code), then turns the wheel over the page's header: no
+     * wheel event may reach the page with Ctrl held. The page ignores Ctrl+wheel, so its size would tell nothing.
      */
     void webWheelAfterKey(String xKey) {
-        String before = web(PAGE_SIZE, 5000);
+        web("(() => { if (!window.__arfforniaWheelCtrl) addEventListener('wheel', e => window.__arfforniaWheelCtrl.push(e.ctrlKey), {capture: true, passive: true});"
+                + " window.__arfforniaWheelCtrl = []; return 'ok'; })()", 5000);
         int[] window = client(() -> new int[] {mc.getWindow().getWidth(), mc.getWindow().getHeight()});
         JsonObject at = JsonParser.parseString(web("(() => { const r = document.querySelector('.arf-pg__top').getBoundingClientRect();"
                 + " return JSON.stringify({x: (r.left + r.width / 2) / innerWidth, y: (r.top + r.height / 2) / innerHeight}); })()", 5000)).getAsJsonObject();
@@ -480,10 +488,14 @@ final class Hands {
             frames(3);
         }
         sleep(1000);
-        String after = web(PAGE_SIZE, 5000);
-        run.note("page size " + before + ", after " + xKey + " and the wheel " + after);
-        if (!after.equals(before)) {
-            throw new Blocked("the wheel zoomed the page after " + xKey + " was released: " + before + " became " + after);
+        List<Boolean> ctrlHeld = JsonParser.parseString(web("JSON.stringify(window.__arfforniaWheelCtrl)", 5000)).getAsJsonArray().asList().stream()
+                .map(JsonElement::getAsBoolean).toList();
+        run.note("ctrlKey of the page's wheel events after " + xKey + ": " + ctrlHeld);
+        if (ctrlHeld.isEmpty()) {
+            throw new Blocked("no wheel event reached the page after " + xKey);
+        }
+        if (ctrlHeld.contains(true)) {
+            throw new Blocked("the page still gets Ctrl with the wheel after " + xKey + " was released: " + ctrlHeld);
         }
     }
 
@@ -614,8 +626,11 @@ final class Hands {
      */
     void place(BlockPos pos, @Nullable Direction only) {
         closeScreens();
-        for (int attempt = 0; attempt < 3 && !canPlaceFrom(eye(), pos, only); attempt++) {
-            walkPath(findPath(cell -> canPlaceSteadily(Vec3.atBottomCenterOf(cell).add(0, 1.62, 0), pos, only) && !cell.equals(pos) && !cell.above().equals(pos),
+        if (client(() -> !mc.level.getBlockState(pos).canBeReplaced())) {
+            throw new Blocked("cannot place at " + pos.toShortString() + ": " + client(() -> mc.level.getBlockState(pos)) + " is already there");
+        }
+        for (int attempt = 0; attempt < 3 && !client(() -> canPlaceFromHere(pos, only)); attempt++) {
+            walkPath(findPath(cell -> !cell.equals(mc.player.blockPosition()) && !cell.equals(pos) && !cell.above().equals(pos) && canPlaceFromAnywhereIn(cell, pos, only),
                     "a spot from where a face next to " + pos.toShortString() + " can be clicked"));
         }
         if (only == null) {
@@ -625,7 +640,7 @@ final class Hands {
         String sneak = keyboardKey(mc.options.keyShift, "sneak");
         xdo("keydown", sneak);
         try {
-            waitFor(() -> mc.player.isShiftKeyDown(), 1000);
+            waitFor(() -> mc.player.isCrouching(), 1000);
             sleep(HUMAN_PAUSE_MS);
             clickANeighbourOf(pos, only);
         } finally {
@@ -634,6 +649,7 @@ final class Hands {
     }
 
     private void clickANeighbourOf(BlockPos pos, Direction... sides) {
+        Item held = client(() -> mc.player.getMainHandItem().getItem());
         for (Direction side : sides) {
             BlockPos against = pos.relative(side);
             boolean solid = client(() -> !mc.level.getBlockState(against).isAir() && !mc.level.getBlockState(against).canBeReplaced());
@@ -650,10 +666,11 @@ final class Hands {
             if (hit != null && hit.getBlockPos().equals(against) && hit.getDirection() == face) {
                 run.shot("aim");
                 press("key.use");
-                if (waitFor(() -> !mc.level.getBlockState(pos).isAir(), 3000)) {
-                    return;
+                if (!waitFor(() -> holds(pos, held) && !awaitsServer(pos), 5000)) {
+                    throw new Blocked("the block was not placed at " + pos.toShortString() + " (refused by the game), "
+                            + client(() -> mc.level.getBlockState(pos)) + " is there");
                 }
-                throw new Blocked("the block was not placed at " + pos.toShortString() + " (refused by the game)");
+                return;
             }
         }
         throw new Blocked("no visible face to place against at " + pos.toShortString() + " from where the player stands");
@@ -668,25 +685,38 @@ final class Hands {
                 && Math.abs(cell.getY() - target.y) <= 3, "a spot within " + within + " blocks of " + fmt(target)));
     }
 
-    private boolean canPlaceFrom(Vec3 eye, BlockPos pos, @Nullable Direction only) {
-        return client(() -> canPlaceSteadily(eye, pos, only));
+    /** Client thread. */
+    private boolean holds(BlockPos pos, Item placed) {
+        return mc.level.getBlockState(pos).getBlock().asItem() == placed;
     }
 
-    /** Client thread: still true a quarter of a block aside, as a walk never ends at the exact centre of a cell. */
-    private boolean canPlaceSteadily(Vec3 eye, BlockPos pos, @Nullable Direction only) {
-        return canPlaceNow(eye, pos, only) && Direction.Plane.HORIZONTAL.stream()
-                .allMatch(aside -> canPlaceNow(eye.add(Vec3.atLowerCornerOf(aside.getNormal()).scale(0.25)), pos, only));
+    /** Client thread. The client shows a placed block at once and takes it back when the server refuses it: until the answer, it proves nothing. */
+    private boolean awaitsServer(BlockPos pos) {
+        try {
+            Field handler = ClientLevel.class.getDeclaredField("blockStatePredictionHandler");
+            Field unanswered = BlockStatePredictionHandler.class.getDeclaredField("serverVerifiedStates");
+            handler.setAccessible(true);
+            unanswered.setAccessible(true);
+            return ((Long2ObjectMap<?>) unanswered.get(handler.get(mc.level))).containsKey(pos.asLong());
+        } catch (ReflectiveOperationException e) {
+            throw new Blocked("harness: cannot read the placements the server has not answered: " + e);
+        }
+    }
+
+    /** Client thread. The game refuses a block where the player's body is. */
+    private boolean canPlaceFromHere(BlockPos pos, @Nullable Direction only) {
+        return !mc.player.getBoundingBox().intersects(new AABB(pos)) && canPlaceNow(mc.player.position(), pos, only);
     }
 
     /** Client thread. */
-    private boolean canPlaceNow(Vec3 eye, BlockPos pos, @Nullable Direction only) {
-        for (Direction side : only == null ? Direction.values() : new Direction[] {only}) {
-            BlockPos against = pos.relative(side);
-            if (!mc.level.getBlockState(against).isAir() && !mc.level.getBlockState(against).canBeReplaced() && seesNow(eye, against, side.getOpposite())) {
-                return true;
-            }
-        }
-        return false;
+    private boolean canPlaceFromAnywhereIn(BlockPos cell, BlockPos pos, @Nullable Direction only) {
+        Vec3 feet = Vec3.atBottomCenterOf(cell);
+        return canPlaceNow(feet, pos, only) && Direction.Plane.HORIZONTAL.stream().allMatch(aside -> canPlaceNow(feet.relative(aside, WALK_END), pos, only));
+    }
+
+    /** Client thread. */
+    private boolean canPlaceNow(Vec3 feet, BlockPos pos, @Nullable Direction only) {
+        return Sight.canPlaceFrom(this::cast, against -> !mc.level.getBlockState(against).canBeReplaced(), feet, pos, only);
     }
 
     /** Client thread. */
@@ -697,8 +727,11 @@ final class Hands {
     /** Client thread. */
     @Nullable
     private Vec3 aimPoint(Vec3 eye, BlockPos pos, @Nullable Direction onlyFace) {
-        return Sight.aimPoint((from, to) -> mc.level.clip(new ClipContext(from, to, ClipContext.Block.OUTLINE, ClipContext.Fluid.NONE, mc.player)),
-                eye, pos, onlyFace);
+        return Sight.aimPoint(this::cast, eye, pos, onlyFace);
+    }
+
+    private BlockHitResult cast(Vec3 from, Vec3 to) {
+        return mc.level.clip(new ClipContext(from, to, ClipContext.Block.OUTLINE, ClipContext.Fluid.NONE, mc.player));
     }
 
     /** Never the cell the player is in: the block is out of view from where they stand in it. */
@@ -707,10 +740,10 @@ final class Hands {
                 "a spot from where " + pos.toShortString() + " is in reach and in view"));
     }
 
-    /** Client thread. A walk ends up to 0.3 blocks off the centre, so a view that only the centre has is no use. */
+    /** Client thread. */
     private boolean seesFromAnywhereIn(BlockPos cell, BlockPos pos) {
-        Vec3 eye = Vec3.atBottomCenterOf(cell).add(0, 1.62, 0);
-        return seesNow(eye, pos, null) && Direction.Plane.HORIZONTAL.stream().allMatch(side -> seesNow(eye.relative(side, 0.3), pos, null));
+        Vec3 eye = Vec3.atBottomCenterOf(cell).add(0, Sight.EYE_HEIGHT, 0);
+        return seesNow(eye, pos, null) && Direction.Plane.HORIZONTAL.stream().allMatch(side -> seesNow(eye.relative(side, WALK_END), pos, null));
     }
 
     private boolean free(BlockPos pos) {
@@ -796,7 +829,7 @@ final class Hands {
                 BlockPos waypoint = path.get(index);
                 Vec3 centre = Vec3.atBottomCenterOf(waypoint);
                 double d = horizontal(centre);
-                if (d < (index == path.size() - 1 ? 0.3 : 0.7)) {
+                if (d < (index == path.size() - 1 ? WALK_END : 0.7)) {
                     index++;
                     continue;
                 }

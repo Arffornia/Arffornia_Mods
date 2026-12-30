@@ -60,7 +60,7 @@ paths:
   (`watch_s`, optional `leave`) wants the view on the rocket without a key, and the key that leaves it on screen.
   `start.then` lists actions done after the welcome card; `place` with `against` (a side) sneaks and clicks that neighbour; `wait_item` uses the held item
   on a target until the player has `item`. `point_at` rests the pointer on an item, `take_all` can name one `item`.
-  `page_wheel_after_key` (`key`: X key name or code) fails when the page changes size on a wheel turn after that key.
+  `page_wheel_after_key` (`key`: X key name or code) fails when a wheel event reaches the page with `ctrlKey` after that key is released.
   `page_done` marks the tour's goal as done by the team. A `text` is a lang key, plain text or `{"en", "fr"}`;
   `PLAYTHROUGH_LANG=fr_fr` plays in French, without the clue check (clues are in English). Actions for the rewind and
   the film: `watch_camera` (to its last shot, two screenshots a shot), `pause_button` and `menu_button` (`text`, optional `row`, `confirm`, `expect_step`), `skip_camera`.

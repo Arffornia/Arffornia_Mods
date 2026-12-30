@@ -116,13 +116,17 @@ public class CratePreviewScreen extends FitScreen {
             int w = CELL_W - 4;
             int h = CELL_H - 4;
             boolean hovered = mouseX >= cellX && mouseX < cellX + w && mouseY >= cellY && mouseY < cellY + h;
-            ArfKit.card(graphics, cellX, cellY, w, h, hovered, 0);
-            graphics.fill(cellX + 1, cellY + h - 3, cellX + w - 1, cellY + h - 1, 0xFF000000 | entry.rarity().colour());
-            int itemX = cellX + w / 2 - 8;
-            graphics.renderItem(entry.stack(), itemX, cellY + 3);
+            ArfKit.card(graphics, cellX, cellY, w, h, hovered, 0xFF000000 | entry.rarity().colour());
             String amount = entry.minCount() == entry.maxCount() ? (entry.minCount() > 1 ? Integer.toString(entry.minCount()) : null)
                     : entry.minCount() + "-" + entry.maxCount();
-            graphics.renderItemDecorations(font, entry.stack(), itemX, cellY + 3, amount);
+            // Beside the icon: "16-32" over it hides the item.
+            Component count = amount == null ? Component.empty() : Component.translatable("gui.arffornia.crate.count", amount);
+            float countW = amount == null ? 0 : ArfKit.width(count, ArfKit.Font.LABEL, ArfKit.CAPTION) + 2;
+            int itemX = Math.round(cellX + (w - 16 - countW) / 2f);
+            graphics.renderItem(entry.stack(), itemX, cellY + 3);
+            if (amount != null) {
+                ArfKit.centredText(graphics, count, ArfKit.Font.LABEL, ArfKit.CAPTION, itemX + 18, cellY + 3, 16, ArfTokens.TEXT, TutorialPaint.Align.LEFT);
+            }
             Component chance = Component.translatable("gui.arffornia.crate.chance", percent(entry.chance()));
             ArfKit.text(graphics, ArfKit.fit(chance, ArfKit.Font.LABEL, ArfKit.CAPTION, w - 4), ArfKit.Font.LABEL, ArfKit.CAPTION, cellX + w / 2f,
                     cellY + 22, ArfTokens.TEXT, TutorialPaint.Align.CENTER);
@@ -160,16 +164,19 @@ public class CratePreviewScreen extends FitScreen {
             boolean done = day.day() <= calendar.dayStreak();
             boolean today = day.day() == calendar.today();
             ArfKit.card(graphics, x, y, DAY_W, DAY_H, false, today ? ArfTokens.ACCENT : 0);
-            ArfKit.text(graphics, Component.translatable("gui.arffornia.crate.day_short", day.day()), ArfKit.Font.LABEL, ArfKit.CAPTION, x + DAY_W / 2f,
-                    y + 4, ArfTokens.TEXT, TutorialPaint.Align.CENTER);
+            ArfKit.text(graphics, Component.translatable("gui.arffornia.crate.day_short", day.day()), ArfKit.Font.LABEL, ArfKit.CAPTION, x + DAY_W / 2f - (done ? 5 : 0),
+                    y + 3, ArfTokens.TEXT, TutorialPaint.Align.CENTER);
             for (int i = 0; i < Math.min(2, day.contents().size()); i++) {
                 ItemStack icon = day.contents().get(i);
-                int iconX = x + DAY_W / 2 - 8 + (day.contents().size() > 1 ? (i == 0 ? -7 : 7) : 0);
-                graphics.renderItem(icon, iconX, y + 16);
-                graphics.renderItemDecorations(font, icon, iconX, y + 16);
+                int iconX = x + DAY_W / 2 - 8 + (day.contents().size() > 1 ? (i == 0 ? -8 : 8) : 0);
+                graphics.renderItem(icon, iconX, y + 15);
+                if (icon.getCount() > 1) {
+                    ArfKit.text(graphics, Component.translatable("gui.arffornia.crate.count", icon.getCount()), ArfKit.Font.LABEL, ArfKit.CAPTION, iconX + 8, y + 32, ArfTokens.TEXT,
+                            TutorialPaint.Align.CENTER);
+                }
             }
             if (done) {
-                ArfKit.check(graphics, x + DAY_W / 2f, y + DAY_H - 6.5f, 7, ArfTokens.TEXT_MUTED);
+                ArfKit.check(graphics, x + DAY_W / 2f + 8, y + 8.5f, 7, ArfTokens.TEXT_MUTED);
             }
             if (mouseX >= x && mouseX < x + DAY_W && mouseY >= y && mouseY < y + DAY_H) {
                 tooltip = dayTooltip(day, done, today);

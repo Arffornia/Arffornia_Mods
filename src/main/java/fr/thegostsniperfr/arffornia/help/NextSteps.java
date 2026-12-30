@@ -188,7 +188,7 @@ public final class NextSteps {
         if (known.isEmpty()) {
             return Optional.of(new NextStep(new ItemStack(Items.COMPASS), text("meet_paths"), text("meet_paths.why"), Show.PATHS, ""));
         }
-        return Quests.next(player).stream().findFirst().map(quest -> new NextStep(Quests.icon(player.server, quest),
+        return Quests.next(player).stream().filter(quest -> Quests.missing(player, quest).isEmpty()).findFirst().map(quest -> new NextStep(Quests.icon(player.server, quest),
                 WebsiteText.of(quest.nameIn(player.clientInformation().language())),
                 text("quest.why", known.get().title(), Quests.progress(player, quest), quest.target()), Show.PATHS, quest.id()));
     }

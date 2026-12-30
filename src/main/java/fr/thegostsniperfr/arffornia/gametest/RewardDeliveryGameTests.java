@@ -147,7 +147,12 @@ public final class RewardDeliveryGameTests {
 
         @Override
         public CompletableFuture<Void> setPermission(UUID player, String node, boolean value) {
-            return CompletableFuture.failedFuture(new IllegalStateException("a rank is not a permission"));
+            return CompletableFuture.completedFuture(null);
+        }
+
+        @Override
+        public String groupName(String group) {
+            return "vip".equals(group) ? "Friend of the server" : group;
         }
 
         @Override
@@ -166,6 +171,26 @@ public final class RewardDeliveryGameTests {
 
         helper.assertTrue(groups.joined.equals(List.of(player.getUUID() + " vip")), "in the vip group, once, got " + groups.joined);
         helper.succeed();
+    }
+
+    @GameTest(template = "platform", timeoutTicks = 100)
+    public static void aRankAndAPermissionAreNamedInTheChat(GameTestHelper helper) {
+        ServerPlayer player = TutorialContentGameTests.playerOn(helper);
+        Groups groups = new Groups();
+        RewardDelivery delivery = new RewardDelivery(helper.getLevel().getServer(), groups);
+
+        delivery.deliver(player, new PendingReward(6, "shop", List.of(new RewardEntry.Rank("vip"), new RewardEntry.Permission("arffornia.trail", true),
+                new RewardEntry.Permission("arffornia.old", false))));
+
+        helper.startSequence()
+                .thenWaitUntil(() -> helper.assertTrue(LaunchEffectsGameTests.chat(player).stream().anyMatch(line -> line.contains("arffornia.trail")), "the permission is named"))
+                .thenExecute(() -> {
+                    List<String> said = LaunchEffectsGameTests.chat(player);
+                    helper.assertTrue(said.stream().filter(line -> line.contains("Friend of the server")).count() == 1, "the rank is named once, as players know it, got " + said);
+                    helper.assertTrue(said.stream().noneMatch(line -> line.contains("arffornia.old")), "a permission taken away is not announced as received, got " + said);
+                    TutorialContentGameTests.leaveServer(player);
+                })
+                .thenSucceed();
     }
 
     @GameTest(template = "platform")

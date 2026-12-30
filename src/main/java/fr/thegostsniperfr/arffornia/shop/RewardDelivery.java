@@ -152,7 +152,7 @@ public final class RewardDelivery {
             player.sendSystemMessage(Component.translatable("chat.arffornia.rewards.stashed", InventoryRoom.slotsFor(leftovers),
                     Arffornia.CLAIM_REWARD_COMMAND.copy().withStyle(ChatFormatting.GOLD)).withStyle(ChatFormatting.YELLOW));
         }
-        grantPermissions(player.getUUID(), prepared).exceptionally(error -> {
+        grantPermissions(player.getUUID(), prepared).thenRunAsync(() -> tellGranted(player, reward, prepared), server).exceptionally(error -> {
             Arffornia.LOGGER.error("Reward {} for {}: a rank or permission was not granted", reward.id(), player.getUUID(), error);
             return null;
         });
@@ -166,6 +166,18 @@ public final class RewardDelivery {
             case RewardEntry.Rank rank -> permissions.addGroup(player, rank.group());
             default -> CompletableFuture.failedFuture(new IllegalStateException("not a rank or permission: " + action));
         }).toArray(CompletableFuture[]::new));
+    }
+
+    /** Items show in the inventory; a rank or a permission is only seen if the chat names it. */
+    void tellGranted(ServerPlayer player, PendingReward reward, Prepared prepared) {
+        for (RewardEntry action : prepared.actions()) {
+            if (action instanceof RewardEntry.Rank rank) {
+                player.sendSystemMessage(Component.translatable("chat.arffornia.rewards.rank", permissions.groupName(rank.group())).withStyle(ChatFormatting.GREEN));
+            } else if (action instanceof RewardEntry.Permission permission && permission.value()) {
+                String label = ShopLabel.resolve(reward.label(), player.clientInformation().language());
+                player.sendSystemMessage(Component.translatable("chat.arffornia.rewards.permission", label.isEmpty() ? permission.node() : label).withStyle(ChatFormatting.GREEN));
+            }
+        }
     }
 
     public void logDelivered(ServerPlayer player, PendingReward reward, Prepared prepared) {

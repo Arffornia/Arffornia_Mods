@@ -14,6 +14,11 @@ public interface PermissionGrants {
 
     boolean groupExists(String group);
 
+    /** The group as players read it. */
+    default String groupName(String group) {
+        return group;
+    }
+
     CompletableFuture<Void> setPermission(UUID player, String node, boolean value);
 
     CompletableFuture<Void> addGroup(UUID player, String group);

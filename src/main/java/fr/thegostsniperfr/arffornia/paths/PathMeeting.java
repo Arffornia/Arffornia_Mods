@@ -26,7 +26,9 @@ import java.util.UUID;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.function.BiConsumer;
+import java.util.concurrent.TimeUnit;
 import java.util.function.Consumer;
+import java.util.function.Function;
 
 /**
  * The meeting: four ways to play, shown to a player who has none, who leaves it with a path, its kit and a first goal.
@@ -43,6 +45,10 @@ public final class PathMeeting {
     private static final int PATIENCE_TICKS = 20 * 2;
     /** Who asked for the paths and still sees nothing, with the tick their patience ends. */
     private static final Map<UUID, Integer> WAITING = new HashMap<>();
+    /** A slow answer about the kit does not hold the screen longer than this. */
+    private static final long KIT_PATIENCE_MS = 1000;
+    private static final Map<UUID, CompletableFuture<Boolean>> KIT_ASKED = new ConcurrentHashMap<>();
+    private static Function<UUID, CompletableFuture<Boolean>> kitAsker = player -> CompletableFuture.completedFuture(false);
     private static volatile PathsClient client;
 
     private record Answer(PathsClient.Meeting meeting, long at) {
@@ -57,6 +63,11 @@ public final class PathMeeting {
                     : new HttpPathsClient(ArfforniaApiService.getInstance().http(), Arffornia.LOGGER);
         }
         return client;
+    }
+
+    /** Who knows whether a kit of the paths waits for a player. */
+    public static void askKitWith(Function<UUID, CompletableFuture<Boolean>> asker) {
+        kitAsker = asker;
     }
 
     /** The path the player is on, as the website last said; empty before the first pick. */
@@ -162,6 +173,8 @@ public final class PathMeeting {
         // The website refuses a quest of a path the player left: what they finished on this one goes first.
         Quests.flush(player.server, player.getUUID()).thenCompose(sent -> client().choose(player.getUUID(), key)).whenCompleteAsync((choice, error) -> {
             CHOOSING.remove(player.getUUID());
+            // Asked again meanwhile: this answer serves it, "website down" must not follow.
+            WAITING.remove(player.getUUID());
             ASKING.remove(player.getUUID());
             LAST.remove(player.getUUID());
             ServerPlayer online = player.server.getPlayerList().getPlayer(player.getUUID());
@@ -178,14 +191,32 @@ public final class PathMeeting {
         }, player.server);
     }
 
+    /** A first choice always comes with a kit; otherwise the website says whether one still waits. */
     private static void show(ServerPlayer player, PathsClient.Meeting meeting, Status status) {
+        if (meeting == null || status == Status.CHOSEN || known(player).isEmpty()) {
+            send(player, meeting, status, status == Status.CHOSEN);
+            return;
+        }
+        UUID id = player.getUUID();
+        Long choseAt = CHOSE_AT.get(id);
+        CompletableFuture<Boolean> asked = KIT_ASKED.computeIfAbsent(id, kitAsker);
+        asked.whenComplete((waits, error) -> KIT_ASKED.remove(id, asked));
+        asked.copy().completeOnTimeout(false, KIT_PATIENCE_MS, TimeUnit.MILLISECONDS).whenCompleteAsync((waits, error) -> {
+            ServerPlayer online = player.server.getPlayerList().getPlayer(id);
+            if (online != null && Objects.equals(choseAt, CHOSE_AT.get(id))) {
+                send(online, meeting, status, error == null && waits);
+            }
+        }, player.server);
+    }
+
+    private static void send(ServerPlayer player, PathsClient.Meeting meeting, Status status, boolean kitWaits) {
         Map<String, PathsClient.Offer> offers = meeting == null ? Map.of() : meeting.offers();
         List<ClientboundPathsPacket.Offer> shown = Arrays.stream(PlayerPath.values()).map(path -> {
             PathsClient.Offer offer = offers.getOrDefault(path.key(), PathsClient.Offer.NONE);
             return new ClientboundPathsPacket.Offer(path.key(), player.getData(ModAttachments.PATHS).standings().containsKey(path.key()), stacks(offer.kit()), offer.levelNames().stream().<Component>map(PathTitles::text).toList());
         }).toList();
         String active = known(player).map(PlayerPath::key).orElse("");
-        Optional<ClientboundPathsPacket.Standing> standing = active.isEmpty() ? Optional.empty() : Optional.of(Quests.standing(player, active));
+        Optional<ClientboundPathsPacket.Standing> standing = active.isEmpty() ? Optional.empty() : Optional.of(Quests.standing(player, active, kitWaits));
         TutorialUi.sendTo(player, new ClientboundPathsPacket(status, active, shown, standing));
     }
 

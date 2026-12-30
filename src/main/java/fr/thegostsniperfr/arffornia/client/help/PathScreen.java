@@ -138,10 +138,14 @@ public final class PathScreen extends FitScreen {
         return new int[] {left() + PAD + i * (CARD_W + GAP), top() + CARDS_Y, CARD_W, CARD_H};
     }
 
+    private boolean kitWaits() {
+        return standing().filter(Standing::kitWaits).isPresent();
+    }
+
     /** The button on the right, or none. */
     private Optional<Component> primary() {
         if (standing().isPresent()) {
-            return chosen() ? Optional.of(Component.translatable("gui.arffornia.paths.take_kit"))
+            return kitWaits() ? Optional.of(Component.translatable("gui.arffornia.paths.take_kit"))
                     : canChange() ? Optional.of(Component.translatable("gui.arffornia.paths.change")) : Optional.empty();
         }
         return !canSelect() ? Optional.empty() : Optional.of(PlayerPath.of(selected).<Component>map(path -> Component.translatable("gui.arffornia.paths.choose", path.title()))
@@ -155,6 +159,15 @@ public final class PathScreen extends FitScreen {
     private int[] primaryBox(Component label) {
         int w = BrandPaint.buttonWidth(label);
         return new int[] {left() + W - PAD - w, top() + H - 8 - BUTTON_H, w, BUTTON_H};
+    }
+
+    /** Changing path beside a waiting kit; right after the choice it would only confuse. */
+    private Optional<int[]> changeBox() {
+        if (!kitWaits() || chosen() || !canChange()) {
+            return Optional.empty();
+        }
+        int w = BrandPaint.buttonWidth(Component.translatable("gui.arffornia.paths.change"));
+        return Optional.of(new int[] {primaryBox(primary().orElseThrow())[0] - 6 - w, top() + H - 8 - BUTTON_H, w, BUTTON_H});
     }
 
     private int[] secondaryBox() {
@@ -177,13 +190,14 @@ public final class PathScreen extends FitScreen {
         }
         int[] s = secondaryBox();
         BrandPaint.button(g, s[0], s[1], s[2], s[3], secondary(), false, inside(mouseX, mouseY, s), true);
-        if (!changing) {
+        changeBox().ifPresent(box -> BrandPaint.button(g, box[0], box[1], box[2], box[3], Component.translatable("gui.arffornia.paths.change"), false, inside(mouseX, mouseY, box), true));
+        if (!changing && (chosen() || !kitWaits())) {
             ArfKit.centredText(g, KeyText.expand(Component.translatable("gui.arffornia.paths.reopen", Component.translatable("gui.arffornia.paths.button"))), ArfKit.Font.BODY, BrandPaint.SIZE,
                     s[0] + s[2] + 8, s[1], s[3], BrandPaint.MUTED, TutorialPaint.Align.LEFT);
         }
         primary().ifPresent(label -> {
             int[] p = primaryBox(label);
-            boolean mainThing = standing().isEmpty() || chosen();
+            boolean mainThing = standing().isEmpty() || kitWaits();
             BrandPaint.button(g, p[0], p[1], p[2], p[3], label, mainThing, inside(mouseX, mouseY, p), standing().isPresent() || canChoose());
         });
         if (!tooltip.isEmpty()) {
@@ -296,7 +310,8 @@ public final class PathScreen extends FitScreen {
         }
         if (!chosen() && (mine.switchInSeconds() > 0 || data.status() == Status.UNAVAILABLE)) {
             Component note = data.status() == Status.UNAVAILABLE ? Component.translatable("gui.arffornia.paths.unavailable_short") : changeIn(mine.switchInSeconds());
-            ArfKit.centredText(g, note, ArfKit.Font.BODY, BrandPaint.SIZE, right, top() + H - 8 - BUTTON_H, BUTTON_H, BrandPaint.MUTED,
+            float noteRight = primary().map(label -> primaryBox(label)[0] - 8).orElse(right);
+            ArfKit.centredText(g, note, ArfKit.Font.BODY, BrandPaint.SIZE, noteRight, top() + H - 8 - BUTTON_H, BUTTON_H, BrandPaint.MUTED,
                     TutorialPaint.Align.RIGHT);
         }
     }
@@ -325,11 +340,16 @@ public final class PathScreen extends FitScreen {
         BrandPaint.tile(g, x + 6, y + (QUEST_H - 21) / 2f, 21, first, quest.icon());
         int textX = x + 34;
         int textW = w - 34 - GAIN_W - 12;
-        List<FormattedText> description = ArfKit.wrap(KeyText.expand(quest.description()), ArfKit.Font.BODY, BrandPaint.SIZE, textW, QUEST_LINES);
-        int lineH = description.size() == QUEST_LINES ? 9 : 10;
-        float textY = y + (QUEST_H - 12 - description.size() * lineH) / 2f;
+        List<FormattedText> whole = ArfKit.wrap(KeyText.expand(quest.description()), ArfKit.Font.BODY, BrandPaint.SIZE, textW, QUEST_LINES);
+        // What is missing comes first in the player's mind: a long text gives it the room instead of being cut.
+        List<FormattedText> description = quest.missing().isPresent() && whole.size() == QUEST_LINES ? List.of() : whole;
+        int lines = description.size() + (quest.missing().isPresent() ? 1 : 0);
+        int lineH = lines == QUEST_LINES ? 9 : 10;
+        float textY = y + (QUEST_H - 12 - lines * lineH) / 2f;
         ArfKit.text(g, ArfKit.fit(quest.name(), ArfKit.Font.STRONG, 10, textW), ArfKit.Font.STRONG, 10, textX, textY, BrandPaint.TEXT, TutorialPaint.Align.LEFT);
         TutorialPaint.lines(g, description, BrandPaint.SIZE, lineH, textX, textY + 12, BrandPaint.TEXT, TutorialPaint.Align.LEFT);
+        quest.missing().ifPresent(what -> ArfKit.text(g, ArfKit.fit(what, ArfKit.Font.STRONG, BrandPaint.SIZE, textW), ArfKit.Font.STRONG, BrandPaint.SIZE, textX,
+                textY + 12 + description.size() * lineH, BrandPaint.ACCENT, TutorialPaint.Align.LEFT));
         int right = x + w - 8;
         boolean counted = quest.target() > 1;
         int gainY = y + (counted ? 5 : 11);
@@ -358,6 +378,11 @@ public final class PathScreen extends FitScreen {
             } else {
                 onClose();
             }
+            return true;
+        }
+        if (changeBox().filter(box -> inside(mouseX, mouseY, box)).isPresent()) {
+            click();
+            startChanging();
             return true;
         }
         if (primary().isPresent() && inside(mouseX, mouseY, primaryBox(primary().get())) && (standing().isPresent() || canChoose())) {
@@ -401,13 +426,17 @@ public final class PathScreen extends FitScreen {
         if (standing().isEmpty()) {
             sent = true;
             TutorialClient.request(Request.PATH_CHOICE, selected);
-        } else if (chosen()) {
+        } else if (kitWaits()) {
             minecraft.getConnection().sendCommand(Arffornia.CLAIM_REWARD_COMMAND.getString().substring(1));
             onClose();
         } else {
-            changing = true;
-            selected = "";
+            startChanging();
         }
+    }
+
+    private void startChanging() {
+        changing = true;
+        selected = "";
     }
 
     private void click() {

@@ -12,10 +12,10 @@ import java.util.function.IntFunction;
 
 /** How exciting a roll is: it picks the beam colour and the extras of the opening sequence. Ordered from least to most. */
 public enum CrateRarity implements StringRepresentable {
-    COMMON("common", 0xFFFFFF, ChatFormatting.WHITE),
-    UNCOMMON("uncommon", 0x55AAFF, ChatFormatting.BLUE),
-    RARE("rare", 0xB266FF, ChatFormatting.LIGHT_PURPLE),
-    LEGENDARY("legendary", 0xFFB300, ChatFormatting.GOLD);
+    COMMON("common", 0xB3A7C2, ChatFormatting.GRAY),
+    UNCOMMON("uncommon", 0xF2EAEF, ChatFormatting.WHITE),
+    RARE("rare", 0xFFCF7A, ChatFormatting.YELLOW),
+    LEGENDARY("legendary", 0xFF7300, ChatFormatting.GOLD);
 
     public static final Codec<CrateRarity> CODEC = StringRepresentable.fromEnum(CrateRarity::values);
     private static final IntFunction<CrateRarity> BY_ID = ByIdMap.continuous(Enum::ordinal, values(), ByIdMap.OutOfBoundsStrategy.ZERO);

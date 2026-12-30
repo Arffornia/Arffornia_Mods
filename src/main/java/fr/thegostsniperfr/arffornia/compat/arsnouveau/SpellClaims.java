@@ -61,11 +61,22 @@ public final class SpellClaims {
         if (event.world.isClientSide() || !spreads && !CHANGES_THE_BLOCK.contains(event.resolveEffect) || !changesBlocks(event)) {
             return;
         }
-        int reach = (int) Math.ceil(event.spellStats.getAoeMultiplier()) + event.spellStats.getBuffCount(AugmentPierce.INSTANCE) + (spreads ? 1 : 0);
+        int reach = reach(event) + (spreads ? 1 : 0);
         BlockPos hit = event.rayTraceResult instanceof BlockHitResult block ? block.getBlockPos() : BlockPos.containing(event.rayTraceResult.getLocation());
         if (!mayChange(event.world, event.shooter, event.context, hit.offset(-reach, 0, -reach), hit.offset(reach, 0, reach))) {
             event.setCanceled(true);
         }
+    }
+
+    /** How far to the side the effect goes: Ars Nouveau centres its area on the block, and pierces away from the face that was hit. */
+    private static int reach(EffectResolveEvent.Pre event) {
+        int area = (int) Math.ceil(event.spellStats.getAoeMultiplier());
+        int pierce = event.spellStats.getBuffCount(AugmentPierce.INSTANCE);
+        if (event.resolveEffect == EffectColdSnap.INSTANCE) {
+            return area + pierce;
+        }
+        boolean isSideHit = event.rayTraceResult instanceof BlockHitResult hit && !hit.isInside() && hit.getDirection().getAxis().isHorizontal();
+        return (1 + area) / 2 + (isSideHit ? pierce : 0);
     }
 
     /** On a creature these effects leave the blocks alone, except the ice shards of Cold Snap. */

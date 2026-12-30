@@ -4,20 +4,18 @@ import com.llamalad7.mixinextras.injector.ModifyReturnValue;
 import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
 import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
 import com.llamalad7.mixinextras.sugar.Local;
-import com.simibubi.create.api.contraption.storage.item.MountedItemStorage;
 import com.simibubi.create.content.contraptions.Contraption;
 import com.simibubi.create.content.contraptions.MountedStorageManager;
 import com.simibubi.create.content.contraptions.StructureTransform;
 import fr.thegostsniperfr.arffornia.compat.create.MachineOrigin;
 import fr.thegostsniperfr.arffornia.compat.ftbchunks.MachineClaims;
+import com.simibubi.create.foundation.blockEntity.SmartBlockEntity;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.GlobalPos;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.NbtOps;
 import net.minecraft.world.Container;
-import net.minecraft.world.Containers;
-import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.BlockGetter;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
@@ -25,6 +23,9 @@ import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.levelgen.structure.templatesystem.StructureTemplate.StructureBlockInfo;
 import org.jetbrains.annotations.Nullable;
+import net.neoforged.neoforge.capabilities.Capabilities;
+import net.neoforged.neoforge.items.IItemHandler;
+import net.neoforged.neoforge.items.wrapper.InvWrapper;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Shadow;
 import org.spongepowered.asm.mixin.Unique;
@@ -74,14 +75,19 @@ abstract class ContraptionMixin implements MachineOrigin {
             target = "Lnet/minecraft/world/level/block/Block;dropResources(Lnet/minecraft/world/level/block/state/BlockState;Lnet/minecraft/world/level/LevelAccessor;Lnet/minecraft/core/BlockPos;Lnet/minecraft/world/level/block/entity/BlockEntity;)V"))
     private void arffornia$dropContents(Level level, StructureTransform transform, CallbackInfo ci, @Local StructureBlockInfo block) {
         BlockPos pos = transform.apply(block.pos());
-        MountedItemStorage mounted = storage.getAllItemStorages().get(block.pos());
-        if (mounted != null) {
-            for (int slot = 0; slot < mounted.getSlots(); slot++) {
-                Block.popResource(level, pos, mounted.getStackInSlot(slot).copy());
-                mounted.setStackInSlot(slot, ItemStack.EMPTY);
+        IItemHandler contents = storage.getAllItemStorages().get(block.pos());
+        if (contents == null && block.nbt() != null) {
+            BlockEntity machine = BlockEntity.loadStatic(pos, block.state(), block.nbt(), level.registryAccess());
+            if (machine instanceof Container container) {
+                contents = new InvWrapper(container);
+            } else if (machine instanceof SmartBlockEntity) {
+                contents = level.getCapability(Capabilities.ItemHandler.BLOCK, pos, block.state(), machine, null);
             }
-        } else if (block.nbt() != null && BlockEntity.loadStatic(pos, block.state(), block.nbt(), level.registryAccess()) instanceof Container container) {
-            Containers.dropContents(level, pos, container);
+        }
+        if (contents != null) {
+            for (int slot = 0; slot < contents.getSlots(); slot++) {
+                Block.popResource(level, pos, contents.getStackInSlot(slot).copy());
+            }
         }
     }
 

@@ -32,4 +32,12 @@ abstract class CartAssemblerMixin {
             ci.cancel();
         }
     }
+
+    /** Create leaves some carts alone, such as the second of a coupled pair: they stay on their rails with their contraption. */
+    @Inject(method = "disassemble", at = @At("RETURN"))
+    private void arffornia$forgetLanding(Level level, BlockPos assembler, AbstractMinecart cart, CallbackInfo ci) {
+        if (cart.getFirstPassenger() instanceof OrientedContraptionEntity entity && entity.getContraption() instanceof MachineOrigin contraption) {
+            contraption.arffornia$setLanding(null);
+        }
+    }
 }

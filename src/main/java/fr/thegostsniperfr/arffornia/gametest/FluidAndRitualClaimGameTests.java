@@ -33,9 +33,9 @@ public final class FluidAndRitualClaimGameTests {
         BlockPos border = WrenchClaimGameTests.border(helper);
         Claim claim = Claim.of(helper, "pipe_neighbour", border);
         try {
-            helper.assertFalse(pours(helper, border.west(), Direction.EAST), "poured into the claim");
-            helper.assertTrue(pours(helper, border, Direction.EAST), "a pipe inside the claim pours there");
-            helper.assertTrue(pours(helper, border.west(4), Direction.EAST), "a pipe on free land pours there");
+            helper.assertFalse(CreatePipe.pours(helper, border.west(), Direction.EAST), "poured into the claim");
+            helper.assertTrue(CreatePipe.pours(helper, border, Direction.EAST), "a pipe inside the claim pours there");
+            helper.assertTrue(CreatePipe.pours(helper, border.west(4), Direction.EAST), "a pipe on free land pours there");
         } finally {
             claim.release();
         }
@@ -71,20 +71,6 @@ public final class FluidAndRitualClaimGameTests {
                 .thenSucceed();
     }
 
-    private static boolean pours(GameTestHelper helper, BlockPos pipe, Direction towards) {
-        ServerLevel level = helper.getLevel();
-        BlockPos open = pipe.relative(towards);
-        level.removeBlock(open, false);
-        OpenEndedPipe end = new OpenEndedPipe(new BlockFace(pipe, towards));
-        end.manageSource(level, null);
-        while (end.provideHandler().getCapability().fill(new FluidStack(Fluids.WATER, 1000), IFluidHandler.FluidAction.SIMULATE) > 0) {
-            end.provideHandler().getCapability().fill(new FluidStack(Fluids.WATER, 1000), IFluidHandler.FluidAction.EXECUTE);
-        }
-        boolean poured = level.getFluidState(open).isSource();
-        level.removeBlock(open, false);
-        return poured;
-    }
-
     private static BlockState arsBlock(String name) {
         return BuiltInRegistries.BLOCK.get(ResourceLocation.fromNamespaceAndPath("ars_nouveau", name)).defaultBlockState();
     }
@@ -96,5 +82,22 @@ public final class FluidAndRitualClaimGameTests {
 
     private static int age(ServerLevel level, BlockPos pos) {
         return level.getBlockState(pos).getOptionalValue(CropBlock.AGE).orElse(0);
+    }
+
+    /** Apart: runs without Create read every test class. */
+    private static final class CreatePipe {
+        static boolean pours(GameTestHelper helper, BlockPos pipe, Direction towards) {
+            ServerLevel level = helper.getLevel();
+            BlockPos open = pipe.relative(towards);
+            level.removeBlock(open, false);
+            OpenEndedPipe end = new OpenEndedPipe(new BlockFace(pipe, towards));
+            end.manageSource(level, null);
+            while (end.provideHandler().getCapability().fill(new FluidStack(Fluids.WATER, 1000), IFluidHandler.FluidAction.SIMULATE) > 0) {
+                end.provideHandler().getCapability().fill(new FluidStack(Fluids.WATER, 1000), IFluidHandler.FluidAction.EXECUTE);
+            }
+            boolean poured = level.getFluidState(open).isSource();
+            level.removeBlock(open, false);
+            return poured;
+        }
     }
 }

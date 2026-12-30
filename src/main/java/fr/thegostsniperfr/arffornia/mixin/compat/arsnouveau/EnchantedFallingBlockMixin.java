@@ -19,9 +19,18 @@ abstract class EnchantedFallingBlockMixin {
     @Shadow
     public SpellContext context;
 
+    @Shadow
+    public boolean dropItem;
+
     @WrapOperation(method = "groundBlock", at = @At(value = "INVOKE",
             target = "Lnet/minecraft/world/level/Level;setBlock(Lnet/minecraft/core/BlockPos;Lnet/minecraft/world/level/block/state/BlockState;I)Z"))
     private boolean arffornia$landsOutsideClaims(Level level, BlockPos pos, BlockState state, int flags, Operation<Boolean> original) {
-        return SpellClaims.mayChange(level, ((Projectile) (Object) this).getOwner(), context, pos, pos) && original.call(level, pos, state, flags);
+        if (SpellClaims.mayChange(level, ((Projectile) (Object) this).getOwner(), context, pos, pos)) {
+            return original.call(level, pos, state, flags);
+        }
+        if (!dropItem) {
+            ((Projectile) (Object) this).discard();
+        }
+        return false;
     }
 }

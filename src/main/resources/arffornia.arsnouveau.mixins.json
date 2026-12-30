@@ -6,10 +6,11 @@
   "mixins": [
     "EnchantedFallingBlockMixin",
     "FeaturePlacementRitualMixin",
+    "MycelialSourcelinkMixin",
     "RitualAwakeningMixin",
     "RitualBlocksMixin",
     "RitualOvergrowthMixin",
-    "SourcelinkMixin"
+    "VolcanicSourcelinkMixin"
   ],
   "injectors": {
     "defaultRequire": 1

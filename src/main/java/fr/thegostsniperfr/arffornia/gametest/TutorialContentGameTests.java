@@ -16,6 +16,7 @@ import fr.thegostsniperfr.arffornia.progression.ProgressionModel;
 import fr.thegostsniperfr.arffornia.progression.ProgressionModels;
 import fr.thegostsniperfr.arffornia.progression.ProgressionSnapshot;
 import fr.thegostsniperfr.arffornia.progression.Progressions;
+import fr.thegostsniperfr.arffornia.network.ClientboundTutorialActionPacket;
 import fr.thegostsniperfr.arffornia.network.ServerboundTutorialRequestPacket;
 import fr.thegostsniperfr.arffornia.tutorial.SandboxMilestones;
 import fr.thegostsniperfr.arffornia.tutorial.TutorialBot;
@@ -423,6 +424,38 @@ public final class TutorialContentGameTests {
         helper.assertTrue(!state.tipSeen(tip("grave")), "no basic tip after that");
         helper.assertTrue(state.tipSeen(tip("team_joined")), "the server's own tips stay on");
         leaveServer(player);
+        helper.succeed();
+    }
+
+    @GameTest(template = "platform")
+    public static void closingThePauseMenuSaysOnceWhereTheSettingsAre(GameTestHelper helper) {
+        ServerPlayer player = playerOn(helper);
+
+        Tutorials.clientReport(player, TriggerEvent.of("screen_opened", Map.of("screen", "inventory")));
+        boolean wasEarly = player.getData(ModAttachments.TUTORIALS).tipSeen(tip("settings"));
+        Tutorials.clientReport(player, TriggerEvent.of("pause_menu_closed"));
+        Tutorials.clientReport(player, TriggerEvent.of("pause_menu_closed"));
+
+        boolean isSeen = player.getData(ModAttachments.TUTORIALS).tipSeen(tip("settings"));
+        long toasts = ClientPackets.sentTo(player, ClientboundTutorialActionPacket.class).count();
+        leaveServer(player);
+        helper.assertTrue(!wasEarly, "another screen says nothing about the settings");
+        helper.assertTrue(isSeen && toasts == 1, "the settings tip once, seen " + isSeen + ", toasts sent " + toasts);
+        helper.succeed();
+    }
+
+    @GameTest(template = "platform")
+    public static void theZoomTipWaitsForThePlayerToTravel(GameTestHelper helper) {
+        ServerPlayer player = playerOn(helper);
+
+        TriggerBus.fire(player, TriggerEvent.of("biomes_explored", Map.of("value", 1)));
+        boolean wasEarly = player.getData(ModAttachments.TUTORIALS).tipSeen(tip("zoom"));
+        TriggerBus.fire(player, TriggerEvent.of("biomes_explored", Map.of("value", 2)));
+        boolean isSeen = player.getData(ModAttachments.TUTORIALS).tipSeen(tip("zoom"));
+
+        leaveServer(player);
+        helper.assertTrue(!wasEarly, "not in the biome the player starts in");
+        helper.assertTrue(isSeen, "in the next one");
         helper.succeed();
     }
 

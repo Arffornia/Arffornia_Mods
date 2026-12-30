@@ -590,7 +590,7 @@ public final class Tutorials {
 
     /**
      * A trigger for a player: completes the current step of their session when it matches, and shows the tips it
-     * fires. {@code fromClient} marks a client report: it may only complete a step waiting on a client trigger.
+     * fires. {@code fromClient} marks a client report: it may only complete a step, or show a tip, waiting on a client trigger.
      */
     public static void onTrigger(ServerPlayer player, TriggerEvent event, boolean fromClient) {
         TutorialFormat.Trigger type = TutorialFormat.TRIGGERS.get(event.trigger());
@@ -610,7 +610,7 @@ public final class Tutorials {
                 }
             }
         }
-        if (!fromClient && spaces.allowsTips(player)) {
+        if (spaces.allowsTips(player)) {
             tips(player, event);
         }
     }

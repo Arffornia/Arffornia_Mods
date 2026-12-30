@@ -126,6 +126,27 @@ public final class RewardHandlerGameTests {
         });
     }
 
+    /** "Where do I collect it?" is asked when the first reward waits, not before. */
+    @GameTest(template = "platform", timeoutTicks = 100)
+    public static void aWaitingRewardShowsWhereToCollectIt(GameTestHelper helper) {
+        String tip = "arffornia:field_guide/rewards";
+        ServerPlayer player = player(helper);
+        ScriptedClient client = new ScriptedClient();
+        client.pending.add(new RewardsClient.PendingResult.Found(List.of()));
+        client.pending.add(new RewardsClient.PendingResult.Found(List.of(diamonds(GameTestIds.next(), 2))));
+        RewardHandler handler = new RewardHandler(client, helper.getLevel().getServer(), uuid -> player);
+        AtomicBoolean wasEarly = new AtomicBoolean();
+
+        handler.announceWaiting(player)
+                .thenRun(() -> wasEarly.set(player.getData(ModAttachments.TUTORIALS).tipSeen(tip)))
+                .thenCompose(ignored -> handler.announceWaiting(player))
+                .whenComplete((ignored, error) -> helper.getLevel().getServer().execute(() -> {
+                    helper.assertTrue(error == null && !wasEarly.get(), "nothing waits, nothing to say, error " + error);
+                    helper.assertTrue(player.getData(ModAttachments.TUTORIALS).tipSeen(tip), "the tip comes with the reward");
+                    helper.succeed();
+                }));
+    }
+
     /** The game gives the tour's items itself; the website's copy stays claimable until the tour's report closes it. */
     @GameTest(template = "platform", timeoutTicks = 100)
     public static void theTourKitOfTheWebsiteIsNeverGivenAgain(GameTestHelper helper) {
@@ -405,6 +426,22 @@ public final class RewardHandlerGameTests {
         handler.onPlayerJoined(player).whenComplete((ignored, error) -> helper.getLevel().getServer().execute(() -> {
             helper.assertTrue(client.claimKeys.isEmpty(), "not claimed");
             helper.assertTrue(nothingDropped(helper, player), "nothing dropped");
+            helper.succeed();
+        }));
+    }
+
+    /** The tip shows once: it waits for a click on the command that can work. */
+    @GameTest(template = "platform", timeoutTicks = 100)
+    public static void aFullInventoryKeepsTheRewardsTipForLater(GameTestHelper helper) {
+        ServerPlayer player = player(helper);
+        fill(player, 36);
+        ScriptedClient client = new ScriptedClient();
+        client.pending.add(new RewardsClient.PendingResult.Found(List.of(diamonds(GameTestIds.next(), 1))));
+        RewardHandler handler = new RewardHandler(client, helper.getLevel().getServer(), uuid -> player);
+
+        handler.onPlayerJoined(player).whenComplete((ignored, error) -> helper.getLevel().getServer().execute(() -> {
+            helper.assertTrue(error == null, "join flow failed: " + error);
+            helper.assertTrue(!player.getData(ModAttachments.TUTORIALS).tipSeen("arffornia:field_guide/rewards"), "no tip while there is no room");
             helper.succeed();
         }));
     }

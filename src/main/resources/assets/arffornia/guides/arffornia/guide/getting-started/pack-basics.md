@@ -39,6 +39,19 @@ sneak on it, to take everything back. `/back` takes you there: see [Go back home
 
 `/ftbteams msg hello` writes to your team only. `/tutorial`, then **Join a friend**, puts you in a friend's team.
 
+## Your rewards
+
+When a reward is waiting, the chat tells you. Make room in your inventory, open the chat with `T` and click the orange
+command, or type `/arffornia shop claim_reward`.
+
+- The kits of your path also have a button: press `Escape`, then **My path** and **Take my kit**.
+- Crate keys go straight to your inventory. Use them on the crates near the starting point: right-click your Start Compass to get there.
+
+## Menus too small or too big
+
+In **Options, Video Settings**, **GUI Scale** sets the size of the menus, the slots and the text. **Auto** takes the
+largest size your window has room for.
+
 ## If the game is slow
 
 In **Options, Video Settings**, change these first, in this order:

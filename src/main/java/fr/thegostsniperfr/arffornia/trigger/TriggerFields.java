@@ -37,6 +37,7 @@ public final class TriggerFields {
             Map.entry("crate_opened", new Trigger(false, Map.of("crate", TEXT, "rarity", TEXT))),
             Map.entry("tutorial_completed", new Trigger(false, Map.of("tutorial", TEXT, "party", NUMBER))),
             Map.entry("night", new Trigger(false, Map.of())),
+            Map.entry("reward_waiting", new Trigger(false, Map.of())),
             Map.entry("station_left", new Trigger(false, Map.of())),
             Map.entry("player_died", new Trigger(true, Map.of("damage_type", TEXT))),
             Map.entry("entity_killed", new Trigger(false, Map.of("entity", TEXT))),

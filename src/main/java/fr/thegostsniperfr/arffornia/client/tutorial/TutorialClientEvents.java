@@ -69,6 +69,8 @@ public final class TutorialClientEvents {
             "CraftingScreen", "crafting_table",
             "MachineSheetScreen", "machine_sheet");
 
+    private static boolean wasPauseMenuOpen;
+
     /** Between the pointer and a vanilla tooltip. */
     private static final int TOOLTIP_GAP = 12;
     /** The frame around its text. */
@@ -100,6 +102,7 @@ public final class TutorialClientEvents {
         }
         TutorialClient.INSTANCE.tick(mc);
         TutorialTrail.tick(mc);
+        reportPauseMenuClosed(mc);
         if (TutorialCamera.active()) {
             return;
         }
@@ -125,6 +128,14 @@ public final class TutorialClientEvents {
             hintHeld = 0;
             skipSent = false;
         }
+    }
+
+    /** Not when it opens: its buttons leave a tip no room, and a player who quits from there would lose it. */
+    private static void reportPauseMenuClosed(Minecraft mc) {
+        if (wasPauseMenuOpen && mc.screen == null) {
+            TutorialClient.report("pause_menu_closed", "");
+        }
+        wasPauseMenuOpen = mc.screen instanceof PauseScreen pause && pause.showsPauseMenu();
     }
 
     /** Before the game and the other mods read the keys of this tick. */

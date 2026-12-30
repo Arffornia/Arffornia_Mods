@@ -26,6 +26,13 @@ class RewardEntryTest {
         assertEquals(new RewardEntry.Key("arffornia:kit/starter", 3), parse("{\"type\":\"key\",\"crate\":\"arffornia:kit/starter\",\"count\":3}"));
     }
 
+    /** Ids of the ranks in the pack's LuckPerms export: LuckPerms allows any letter. */
+    @ParameterizedTest
+    @ValueSource(strings = {"artisan", "ingénieur", "architecte", "maître-d’atelier", "apprenti-sorcier", "mage", "archimage", "éminence"})
+    void everyRankOfThePackIsKnown(String group) {
+        assertEquals(new RewardEntry.Rank(group), parse("{\"type\":\"rank\",\"group\":\"" + group + "\"}"));
+    }
+
     @Test
     void entriesTheWebsiteAppliesItselfAreKnown() {
         assertEquals(new RewardEntry.AppliedByWebsite("cosmetic"), parse("{\"type\":\"cosmetic\",\"key\":\"arffornia:title/tinkerer\"}"));

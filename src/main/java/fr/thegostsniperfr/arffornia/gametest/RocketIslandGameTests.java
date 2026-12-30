@@ -409,6 +409,21 @@ public final class RocketIslandGameTests {
                 .thenSucceed();
     }
 
+    @GameTest(template = "platform", batch = OPEN, timeoutTicks = 100)
+    public static void aPlayerWaitingForATutorialRoomKeepsTheirPlace(GameTestHelper helper) {
+        ServerPlayer player = standing(helper);
+        PlotAllocator plots = PlotAllocator.current().orElseThrow();
+        Tutorials.begin(player, TutorialPlotGameTests.instanced(TutorialPlotGameTests.WAIT_FOREVER, "[]").id(), "command");
+        int place = plots.positionOf(player.getUUID());
+
+        Visit visit = RocketIsland.visit(player);
+
+        int placeAfter = plots.positionOf(player.getUUID());
+        GameTestPlayers.leave(player);
+        helper.assertTrue(place > 0, "waiting for a room");
+        helper.assertTrue(visit == Visit.IN_QUEUE && placeAfter == place, "refused with the place kept, got " + visit + ", place " + place + " then " + placeAfter);
+        helper.succeed();
+    }
 
     @GameTest(template = "platform", batch = CLOSED, timeoutTicks = 400)
     public static void theIslandIsClosedByDefaultAndClosingItSendsVisitorsHome(GameTestHelper helper) {

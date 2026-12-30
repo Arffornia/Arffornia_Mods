@@ -1109,6 +1109,7 @@
   "chat.arffornia.island.not_standing": "Stand on the ground first, then try again.",
   "chat.arffornia.island.parrot": "Your parrot cannot come along. Let it down from your shoulder first.",
   "chat.arffornia.island.hurt": "You were just hurt. Get to safety, then try again.",
+  "chat.arffornia.island.in_queue": "You are waiting for a tutorial room. Go once the tutorial is over, or leave the queue with /tutorial leave.",
   "chat.arffornia.island.too_soon": "You can go back to the rocket's island in %s min %s s.",
   "chat.arffornia.island.command_blocked": "You cannot use %s on the rocket's island. Type %s to go back.",
   "chat.arffornia.station.protected": "The starting area is protected: you cannot build or break here.",

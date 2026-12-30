@@ -1109,6 +1109,7 @@
   "chat.arffornia.island.not_standing": "Pose d'abord les pieds au sol, puis réessaie.",
   "chat.arffornia.island.parrot": "Ton perroquet ne peut pas venir. Fais-le d'abord descendre de ton épaule.",
   "chat.arffornia.island.hurt": "Tu viens de prendre un coup. Mets-toi à l'abri, puis réessaie.",
+  "chat.arffornia.island.in_queue": "Tu attends une salle de tutoriel. Reviens après le tutoriel, ou quitte la file avec /tutorial leave.",
   "chat.arffornia.island.too_soon": "Tu pourras retourner sur l'île de la fusée dans %s min %s s.",
   "chat.arffornia.island.command_blocked": "Tu ne peux pas utiliser %s sur l'île de la fusée. Tape %s pour rentrer.",
   "chat.arffornia.station.protected": "La zone de départ est protégée : tu ne peux ni construire ni casser ici.",

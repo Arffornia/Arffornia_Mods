@@ -73,6 +73,9 @@ public final class RocketIsland implements TutorialHooks {
         if (TutorialDimension.hasPlotInventory(player)) {
             return Visit.IN_TUTORIAL;
         }
+        if (PlotAllocator.current().filter(plots -> plots.positionOf(player.getUUID()) > 0).isPresent()) {
+            return Visit.IN_QUEUE;
+        }
         if (!player.isAlive() || !player.onGround() || player.isPassenger() || player.isSleeping()) {
             return Visit.NOT_STANDING;
         }
@@ -87,7 +90,6 @@ public final class RocketIsland implements TutorialHooks {
             return Visit.TOO_SOON;
         }
         PlotLandmark.build(level, CONTROLLER);
-        PlotAllocator.current().ifPresent(plots -> plots.leaveQueue(player.getUUID()));
         PlotAllocator.swapInventory(player, "the rocket's island");
         arrive(player, level);
         LAST_VISIT.put(player.getUUID(), (long) player.server.getTickCount());

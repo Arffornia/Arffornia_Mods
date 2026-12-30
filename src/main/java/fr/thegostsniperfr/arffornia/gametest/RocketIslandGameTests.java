@@ -24,6 +24,7 @@ import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.NbtIo;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.server.players.ServerOpListEntry;
@@ -44,6 +45,7 @@ import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 
 import java.io.IOException;
 import java.io.UncheckedIOException;
+import java.util.ArrayList;
 import java.util.List;
 
 /** {@code /rocket}: a walk on the rocket's island that costs nothing and brings nothing back, whatever way it ends. */
@@ -411,15 +413,20 @@ public final class RocketIslandGameTests {
 
     @GameTest(template = "platform", batch = OPEN, timeoutTicks = 100)
     public static void aPlayerWaitingForATutorialRoomKeepsTheirPlace(GameTestHelper helper) {
-        ServerPlayer player = standing(helper);
         PlotAllocator plots = PlotAllocator.current().orElseThrow();
-        Tutorials.begin(player, TutorialPlotGameTests.instanced(TutorialPlotGameTests.WAIT_FOREVER, "[]").id(), "command");
+        ResourceLocation tutorial = TutorialPlotGameTests.instanced(TutorialPlotGameTests.WAIT_FOREVER, "[]").id();
+        List<ServerPlayer> arrivals = new ArrayList<>();
+        do {
+            arrivals.add(standing(helper));
+            Tutorials.begin(arrivals.getLast(), tutorial, "command");
+        } while (plots.positionOf(arrivals.getLast().getUUID()) == 0 && arrivals.size() <= TutorialConfig.MAX_PLOTS.get());
+        ServerPlayer player = arrivals.getLast();
         int place = plots.positionOf(player.getUUID());
 
         Visit visit = RocketIsland.visit(player);
 
         int placeAfter = plots.positionOf(player.getUUID());
-        GameTestPlayers.leave(player);
+        arrivals.forEach(GameTestPlayers::leave);
         helper.assertTrue(place > 0, "waiting for a room");
         helper.assertTrue(visit == Visit.IN_QUEUE && placeAfter == place, "refused with the place kept, got " + visit + ", place " + place + " then " + placeAfter);
         helper.succeed();

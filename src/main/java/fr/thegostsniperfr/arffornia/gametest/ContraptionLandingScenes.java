@@ -48,84 +48,87 @@ final class ContraptionLandingScenes {
 
     static void aCartBuiltOutsideLandsWithItsChestOnItsOwnersLand(GameTestHelper helper) {
         BlockPos border = WrenchClaimGameTests.border(helper);
-        Claim claim = Claim.of(helper, "cart_home", border);
-        try {
-            BlockPos home = border.east(3);
-            Minecart cart = cartWithChest(helper, border.west(4), BlockPos.ZERO);
-            takeApart(helper, cart, home);
-            helper.assertTrue(cart.getPassengers().isEmpty(), "the assembler took the cart apart");
-            assertFilledChest(helper, home.above());
-        } finally {
-            claim.release();
-        }
-        helper.succeed();
+        WrenchClaimGameTests.onceLoaded(helper, border, () -> {
+            Claim claim = Claim.of(helper, "cart_home", border);
+            try {
+                BlockPos home = border.east(3);
+                Minecart cart = cartWithChest(helper, border.west(4), BlockPos.ZERO);
+                takeApart(helper, cart, home);
+                helper.assertTrue(cart.getPassengers().isEmpty(), "the assembler took the cart apart");
+                assertFilledChest(helper, home.above());
+            } finally {
+                claim.release();
+            }
+        }).thenSucceed();
     }
 
     static void aCartStaysWholeWhereItsChestWouldLandInAnotherTeamsClaim(GameTestHelper helper) {
         BlockPos border = WrenchClaimGameTests.border(helper);
-        Claim claim = Claim.of(helper, "cart_neighbour", border);
-        try {
-            Minecart cart = cartWithChest(helper, border.west(5), new BlockPos(1, 0, 0));
-            takeApart(helper, cart, border.west());
-            helper.assertTrue(cart.getFirstPassenger() instanceof OrientedContraptionEntity, "the contraption stays on its cart");
-            helper.assertTrue(helper.getLevel().getBlockState(border.above()).isAir(), "nothing lands in the claim");
-            cart.discard();
-        } finally {
-            claim.release();
-        }
-        helper.succeed();
+        WrenchClaimGameTests.onceLoaded(helper, border, () -> {
+            Claim claim = Claim.of(helper, "cart_neighbour", border);
+            try {
+                Minecart cart = cartWithChest(helper, border.west(5), new BlockPos(1, 0, 0));
+                takeApart(helper, cart, border.west());
+                helper.assertTrue(cart.getFirstPassenger() instanceof OrientedContraptionEntity, "the contraption stays on its cart");
+                helper.assertTrue(helper.getLevel().getBlockState(border.above()).isAir(), "nothing lands in the claim");
+                cart.discard();
+            } finally {
+                claim.release();
+            }
+        }).thenSucceed();
     }
 
     static void aCartTakenApartInAnotherTeamsClaimDropsWhatItsBlocksHold(GameTestHelper helper) {
         BlockPos border = WrenchClaimGameTests.border(helper);
-        Claim claim = Claim.of(helper, "cart_visitor", border);
-        ServerLevel level = helper.getLevel();
-        try {
-            for (String holder : List.of("minecraft:chest", "create:brown_toolbox", "create:basin", "create:millstone")) {
-                Minecart cart = cartWith(helper, border.west(4), BlockPos.ZERO, pos -> {
-                    put(level, pos, holder);
-                    IItemHandler contents = level.getCapability(Capabilities.ItemHandler.BLOCK, pos, null);
-                    for (int stack = 0; stack < 2; stack++) {
-                        ItemHandlerHelper.insertItem(contents, new ItemStack(Items.WHEAT, 64), false);
-                    }
-                });
-                AbstractContraptionEntity contraption = (AbstractContraptionEntity) cart.getFirstPassenger();
-                int held = heldWheat(contraption.getContraption(), level);
-                BlockPos visited = border.east(3);
-                cart.setPos(visited.getBottomCenter());
-                cart.positionRider(contraption);
+        WrenchClaimGameTests.onceLoaded(helper, border, () -> {
+            Claim claim = Claim.of(helper, "cart_visitor", border);
+            ServerLevel level = helper.getLevel();
+            try {
+                for (String holder : List.of("minecraft:chest", "create:brown_toolbox", "create:basin", "create:millstone")) {
+                    Minecart cart = cartWith(helper, border.west(4), BlockPos.ZERO, pos -> {
+                        put(level, pos, holder);
+                        IItemHandler contents = level.getCapability(Capabilities.ItemHandler.BLOCK, pos, null);
+                        for (int stack = 0; stack < 2; stack++) {
+                            ItemHandlerHelper.insertItem(contents, new ItemStack(Items.WHEAT, 64), false);
+                        }
+                    });
+                    AbstractContraptionEntity contraption = (AbstractContraptionEntity) cart.getFirstPassenger();
+                    int held = heldWheat(contraption.getContraption(), level);
+                    BlockPos visited = border.east(3);
+                    cart.setPos(visited.getBottomCenter());
+                    cart.positionRider(contraption);
 
-                contraption.disassemble();
+                    contraption.disassemble();
 
-                AABB around = new AABB(visited).inflate(3);
-                int dropped = level.getEntitiesOfClass(ItemEntity.class, around, item -> item.getItem().is(Items.WHEAT)).stream().mapToInt(item -> item.getItem().getCount()).sum();
-                helper.assertTrue(level.getBlockState(visited.above()).isAir(), holder + " does not land in the claim");
-                helper.assertTrue(held > 0 && dropped == held, holder + " held " + held + " wheat and dropped " + dropped);
-                level.getEntitiesOfClass(ItemEntity.class, around).forEach(ItemEntity::discard);
-                cart.discard();
+                    AABB around = new AABB(visited).inflate(3);
+                    int dropped = level.getEntitiesOfClass(ItemEntity.class, around, item -> item.getItem().is(Items.WHEAT)).stream().mapToInt(item -> item.getItem().getCount()).sum();
+                    helper.assertTrue(level.getBlockState(visited.above()).isAir(), holder + " does not land in the claim");
+                    helper.assertTrue(held > 0 && dropped == held, holder + " held " + held + " wheat and dropped " + dropped);
+                    level.getEntitiesOfClass(ItemEntity.class, around).forEach(ItemEntity::discard);
+                    cart.discard();
+                }
+            } finally {
+                claim.release();
             }
-        } finally {
-            claim.release();
-        }
-        helper.succeed();
+        }).thenSucceed();
     }
 
     static void aTrainAcrossTheBorderOfItsStationsClaimLandsWithItsChest(GameTestHelper helper) {
-        BlockPos border = railway(helper);
+        BlockPos border = WrenchClaimGameTests.border(helper);
         Claim claim = Claim.of(helper, "station_home", border);
         BlockPos chest = border.above(2);
         rideAndLand(helper, claim, border, Direction.WEST, border.south(2), chest, true, station -> { });
     }
 
     static void aStationDoesNotBuildATrainFromBlocksInAnotherTeamsClaim(GameTestHelper helper) {
-        BlockPos border = railway(helper);
+        BlockPos border = WrenchClaimGameTests.border(helper);
         Claim claim = Claim.of(helper, "station_next", border);
         BlockPos chest = border.offset(1, 2, 0);
         rideAndLand(helper, claim, border.west(), Direction.EAST, border.offset(-2, 0, 2), chest, false, station -> { });
     }
 
     static void aTrainStaysWholeWhereItsChestWouldLandInAnotherTeamsClaim(GameTestHelper helper) {
-        BlockPos border = railway(helper);
+        BlockPos border = WrenchClaimGameTests.border(helper);
         Claim claim = Claim.of(helper, "train_neighbour", border);
         claim.release();
         BlockPos chest = border.offset(1, 2, 0);
@@ -137,29 +140,24 @@ final class ContraptionLandingScenes {
         });
     }
 
-    /** Create rounds track nodes to float: past 8 million blocks, where a GameTest may stand, half blocks are lost and no train is built. */
-    private static BlockPos railway(GameTestHelper helper) {
-        BlockPos platform = helper.absolutePos(new BlockPos(2, 4, 2));
-        return WrenchClaimGameTests.border(helper, new BlockPos(platform.getX() % 100_000, platform.getY(), platform.getZ() % 100_000));
-    }
-
     static void aPistonDoesNotTakeItsPolesFromAnotherTeamsClaim(GameTestHelper helper) {
-        BlockPos border = WrenchClaimGameTests.border(helper).above(20);
-        ServerLevel level = helper.getLevel();
-        BlockPos piston = border.west();
-        put(level, border.east(), "create:piston_extension_pole[facing=west]");
-        put(level, border, "create:piston_extension_pole[facing=west]");
-        put(level, piston, "create:mechanical_piston[facing=west]");
-        put(level, piston.west(), "minecraft:stone");
+        BlockPos border = WrenchClaimGameTests.border(helper);
+        WrenchClaimGameTests.onceLoaded(helper, border, () -> {
+            ServerLevel level = helper.getLevel();
+            BlockPos piston = border.west();
+            put(level, border.east(), "create:piston_extension_pole[facing=west]");
+            put(level, border, "create:piston_extension_pole[facing=west]");
+            put(level, piston, "create:mechanical_piston[facing=west]");
+            put(level, piston.west(), "minecraft:stone");
 
-        boolean onFreeLand = builds(level, piston);
-        Claim claim = Claim.of(helper, "piston_visitor", border);
-        boolean fromTheClaim = builds(level, piston);
-        claim.release();
+            boolean onFreeLand = builds(level, piston);
+            Claim claim = Claim.of(helper, "piston_visitor", border);
+            boolean fromTheClaim = builds(level, piston);
+            claim.release();
 
-        helper.assertTrue(onFreeLand, "a piston on free land takes its poles");
-        helper.assertFalse(fromTheClaim, "a piston leaves the poles of the claim");
-        helper.succeed();
+            helper.assertTrue(onFreeLand, "a piston on free land takes its poles");
+            helper.assertFalse(fromTheClaim, "a piston leaves the poles of the claim");
+        }).thenSucceed();
     }
 
     private static boolean builds(ServerLevel level, BlockPos piston) {

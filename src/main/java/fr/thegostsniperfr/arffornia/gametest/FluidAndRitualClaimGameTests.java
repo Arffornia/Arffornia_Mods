@@ -29,21 +29,22 @@ public final class FluidAndRitualClaimGameTests {
     private FluidAndRitualClaimGameTests() {
     }
 
-    @GameTest(template = "platform", batch = "open_pipe_claim")
+    @GameTest(template = "platform", batch = "open_pipe_claim", timeoutTicks = 3000)
     public static void anOpenPipePoursOnItsOwnLandButNotIntoAnotherTeamsClaim(GameTestHelper helper) {
         BlockPos border = WrenchClaimGameTests.border(helper);
-        Claim claim = Claim.of(helper, "pipe_neighbour", border);
-        try {
-            helper.assertFalse(CreatePipe.pours(helper, border.west(), Direction.EAST), "poured into the claim");
-            helper.assertTrue(CreatePipe.pours(helper, border, Direction.EAST), "a pipe inside the claim pours there");
-            helper.assertTrue(CreatePipe.pours(helper, border.west(4), Direction.EAST), "a pipe on free land pours there");
-        } finally {
-            claim.release();
-        }
-        helper.succeed();
+        WrenchClaimGameTests.onceLoaded(helper, border, () -> {
+            Claim claim = Claim.of(helper, "pipe_neighbour", border);
+            try {
+                helper.assertFalse(CreatePipe.pours(helper, border.west(), Direction.EAST), "poured into the claim");
+                helper.assertTrue(CreatePipe.pours(helper, border, Direction.EAST), "a pipe inside the claim pours there");
+                helper.assertTrue(CreatePipe.pours(helper, border.west(4), Direction.EAST), "a pipe on free land pours there");
+            } finally {
+                claim.release();
+            }
+        }).thenSucceed();
     }
 
-    @GameTest(template = "platform", batch = "ritual_claim", timeoutTicks = 400)
+    @GameTest(template = "platform", batch = "ritual_claim", timeoutTicks = 3000)
     public static void aHarvestRitualLeavesTheCropsOfAnotherTeamsClaim(GameTestHelper helper) {
         ServerLevel level = helper.getLevel();
         BlockPos border = WrenchClaimGameTests.border(helper);
@@ -65,7 +66,7 @@ public final class FluidAndRitualClaimGameTests {
                 .thenSucceed();
     }
 
-    @GameTest(template = "platform", batch = "ritual_island_claim", timeoutTicks = 2400)
+    @GameTest(template = "platform", batch = "ritual_island_claim", timeoutTicks = 3000)
     public static void anIslandRitualBuildsOnFreeLandButNotInAnotherTeamsClaim(GameTestHelper helper) {
         ServerLevel level = helper.getLevel();
         BlockPos border = WrenchClaimGameTests.border(helper).above(40);

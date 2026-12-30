@@ -15,6 +15,7 @@ import fr.thegostsniperfr.arffornia.config.ClientConfig;
 import fr.thegostsniperfr.arffornia.network.ClientboundTutorialStepPacket;
 import fr.thegostsniperfr.arffornia.network.ClientboundUpdateTargetNamePacket;
 import fr.thegostsniperfr.arffornia.progression.SyncedProgressionState;
+import fr.thegostsniperfr.arffornia.tutorial.RocketIsland;
 import net.minecraft.Util;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
@@ -23,6 +24,7 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.FormattedText;
 import net.minecraft.util.Mth;
 import net.minecraft.world.item.Item;
+import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 
 import org.jetbrains.annotations.Nullable;
@@ -254,6 +256,10 @@ public final class TutorialHud {
     }
 
     private static boolean isGoalHidden(ClientboundUpdateTargetNamePacket goal) {
+        Player player = Minecraft.getInstance().player;
+        if (player != null && RocketIsland.isOn(player)) {
+            return true;
+        }
         ClientboundTutorialStepPacket step = TutorialClient.INSTANCE.step();
         return step != null && followed(goal) == null && GoalLine.hidden(goal.kind(), step.visible(), step.waitsOn());
     }

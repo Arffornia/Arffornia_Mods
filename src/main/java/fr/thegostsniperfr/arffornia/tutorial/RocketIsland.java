@@ -14,6 +14,7 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.server.level.TicketType;
 import net.minecraft.util.Unit;
+import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.levelgen.structure.BoundingBox;
 
@@ -60,7 +61,7 @@ public final class RocketIsland implements TutorialHooks {
     }
 
     /** On the islet or falling from it: anywhere in its row of the dimension. */
-    public static boolean isOn(ServerPlayer player) {
+    public static boolean isOn(Player player) {
         return TutorialDimension.isIn(player)
                 && Math.floorDiv((int) Math.floor(player.getZ()) + PlotAllocator.SPACING / 2, PlotAllocator.SPACING) == ROW;
     }
@@ -93,7 +94,6 @@ public final class RocketIsland implements TutorialHooks {
         PlotAllocator.swapInventory(player, "the rocket's island");
         arrive(player, level);
         LAST_VISIT.put(player.getUUID(), (long) player.server.getTickCount());
-        player.sendSystemMessage(ServerLang.translatable("chat.arffornia.island.arrived", command("chat.arffornia.island.back_button")).withStyle(ChatFormatting.GOLD));
         return Visit.ARRIVED;
     }
 

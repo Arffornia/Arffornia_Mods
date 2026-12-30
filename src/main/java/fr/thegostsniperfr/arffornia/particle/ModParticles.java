@@ -15,6 +15,9 @@ public final class ModParticles {
     /** Chimney smoke of the kilns, the look of the website hero and launcher animations. */
     public static final Supplier<SimpleParticleType> KILN_SMOKE = PARTICLE_TYPES.register("kiln_smoke", () -> new SimpleParticleType(true));
 
+    /** The tall column over a Smelter at work. */
+    public static final Supplier<SimpleParticleType> SMELTER_SMOKE = PARTICLE_TYPES.register("smelter_smoke", () -> new SimpleParticleType(true));
+
     private ModParticles() {
     }
 

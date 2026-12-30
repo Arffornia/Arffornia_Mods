@@ -110,7 +110,7 @@ public final class SceneBuilder {
     }
 
     public static List<String> names() {
-        return List.of("smelter", "alloy_furnace", "alloy_craft", "heliostat", "settling_tank", "tunnel_kiln", "tour", "accelerator", "accelerator_fx", "accelerator_rings", "elevator", "hand_blocks", "ports", "port_faces", "hand_machines", "machine_smelter", "machine_assembler", "machine_brick", "perf", "rocket", "rocket_details", "rocket_levels", "rocket_teams", "rocket_night", "rocket_fps", "rocket_live", "rocket_sound", "rocket_play", "rocket_view", LaunchLandScene.SCENE, IslandWalkScene.SCENE, "rocket_film", "rocket_far", "rocket_bench", "rocket_bench_quick", "smelter_screen", "fire", "first_open", "gifts", "guide_labels", ChoiceScene.SCENE, CosmeticsScene.SCENE, CosmeticsScene.FPS_SCENE, "all");
+        return List.of("smelter", "alloy_furnace", "alloy_craft", "heliostat", "settling_tank", "tunnel_kiln", "tour", "accelerator", "accelerator_fx", "accelerator_rings", "elevator", "hand_blocks", "ports", "port_faces", "hand_machines", "machine_smelter", MachineLifeScene.SCENE, "machine_assembler", "machine_brick", "perf", "rocket", "rocket_details", "rocket_levels", "rocket_teams", "rocket_night", "rocket_fps", "rocket_live", "rocket_sound", "rocket_play", "rocket_view", LaunchLandScene.SCENE, IslandWalkScene.SCENE, "rocket_film", "rocket_far", "rocket_bench", "rocket_bench_quick", "smelter_screen", "fire", "first_open", "gifts", "guide_labels", ChoiceScene.SCENE, CosmeticsScene.SCENE, CosmeticsScene.FPS_SCENE, "all");
     }
 
     /** Where the client pins the Space Elevator's placement preview for this shot, if it shows one. */
@@ -251,6 +251,9 @@ public final class SceneBuilder {
         }
         if (scene.equals("machine_smelter")) {
             shots.addAll(MachineModelsScene.smelter(level, player, origin));
+        }
+        if (scene.equals(MachineLifeScene.SCENE)) {
+            shots.addAll(MachineLifeScene.build(level, player, origin));
         }
         if (scene.equals("machine_brick")) {
             shots.addAll(MachineModelsScene.brick(level, player, origin));
@@ -498,23 +501,32 @@ public final class SceneBuilder {
         Vec3 crucibleCentre = Vec3.atCenterOf(crucible);
         shots.add(new Shot(name + "_channels", crucibleCentre.add(0, 3.5, 2.5), crucibleCentre, Optional.empty(), ready));
         for (Block block : List.of(ModBlocks.SMELTER_CONTROLLER.get(), ModBlocks.FIREBOX.get(), ModBlocks.ITEM_INPUT_PORT.get())) {
-            closeUp(level, (MultiblockMachineBlockEntity) furnace, block, name, ready).ifPresent(shots::add);
+            closeUp(level, (MultiblockMachineBlockEntity) furnace, block, name, ready, 1.6, 12).ifPresent(shots::add);
         }
         return shots;
     }
 
     /** Frames of the first {@code block} of the furnace from right in front of it, a few turns of its animation if it moves. */
-    private static Optional<Shot> closeUp(ServerLevel level, MultiblockMachineBlockEntity furnace, Block block, String name, Predicate<MinecraftServer> ready) {
+    private static Optional<Shot> closeUp(ServerLevel level, MultiblockMachineBlockEntity furnace, Block block, String name, Predicate<MinecraftServer> ready,
+                                          double away, int frames) {
         return furnace.parts().stream()
                 .filter(pos -> level.getBlockEntity(pos) instanceof MultiblockPartBlockEntity part && part.original().is(block)).findFirst()
                 .map(pos -> {
                     BlockState built = ((MultiblockPartBlockEntity) level.getBlockEntity(pos)).original();
                     Direction front = built.getOptionalValue(BlockStateProperties.HORIZONTAL_FACING).orElseGet(() -> built.getValue(BlockStateProperties.FACING));
                     Vec3 centre = Vec3.atCenterOf(pos);
-                    Vec3 eye = centre.add(Vec3.atLowerCornerOf(front.getNormal()).scale(1.6)).add(0.3, 0.4, 0.3);
+                    Vec3 eye = centre.add(Vec3.atLowerCornerOf(front.getNormal()).scale(away)).add(0.3, 0.4, 0.3);
                     return new Shot(name + "_" + BuiltInRegistries.BLOCK.getKey(block).getPath(), eye, centre, Optional.empty(), ready, server -> {
-                    }, false, 12);
+                    }, false, frames);
                 });
+    }
+
+    /** The item input port of an Alloy Furnace, {@code away} blocks in front of it. */
+    static List<Shot> furnacePort(ServerLevel level, ServerPlayer player, BlockPos ground, String name, boolean working, double away, int frames) {
+        alloyFurnace(level, player, ground, name, 2, working);
+        BlockPos crucible = crucibleAt(ground);
+        return closeUp(level, (MultiblockMachineBlockEntity) level.getBlockEntity(crucible), ModBlocks.ITEM_INPUT_PORT.get(), name,
+                working ? isWorking(level, crucible) : server -> true, away, frames).stream().toList();
     }
 
     /** An unformed furnace with one brick missing, seen with the Wrench in hand: the hologram should show it. */

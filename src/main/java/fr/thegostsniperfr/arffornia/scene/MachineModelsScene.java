@@ -123,7 +123,7 @@ final class MachineModelsScene {
         }
     }
 
-    private static void run(MultiblockMachineBlockEntity machine, boolean isSmelter) {
+    static void run(MultiblockMachineBlockEntity machine, boolean isSmelter) {
         if (!isSmelter) {
             assemble(machine);
             return;
@@ -237,7 +237,7 @@ final class MachineModelsScene {
         }
     }
 
-    private static MultiblockMachineBlockEntity formed(ServerLevel level, ServerPlayer player, BlockPos controller, Block trigger) {
+    static MultiblockMachineBlockEntity formed(ServerLevel level, ServerPlayer player, BlockPos controller, Block trigger) {
         pave(level, controller.below(2));
         SceneBuilder.place(level, controller, trigger, Direction.SOUTH);
         SceneBuilder.fill(level, controller, Direction.SOUTH);

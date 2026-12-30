@@ -216,7 +216,7 @@ final class ArfforniaScenes {
             tag.putBoolean("working", true);
             tag.putBoolean("burning", true);
         });
-        // The chimney mouth of the formed model, as in SmelterBlock.animateTick for a north-facing Smelter.
+        // The chimney mouth of the formed model, as in SmelterBlock.getTicker for a north-facing Smelter.
         scene.effects().emitParticles(util.vector().of(2.5 - 17 / 16.0, 1 + 48.5 / 16.0, 2.5 + 17 / 16.0),
                 scene.effects().simpleParticleEmitter(ModParticles.KILN_SMOKE.get(), new Vec3(0, 0.05, 0)), 1, 90);
         scene.idle(40);

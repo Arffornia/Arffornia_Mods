@@ -17,6 +17,7 @@ import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.List;
+import java.util.Set;
 import java.util.stream.IntStream;
 import java.util.stream.Stream;
 
@@ -58,6 +59,22 @@ class PortLooksTest {
     void onlyTheWorkingLookIsAnimated(String port) throws IOException {
         assertFalse(isAnimated(modelOf(port, false)), port + " should stand still");
         assertTrue(isAnimated(modelOf(port, true)), port + " should move while the machine works");
+    }
+
+    /** The belt once stood still for two seconds between two turns, so nobody saw it move. */
+    @Test
+    void theBeltOfTheItemInputPortNeverPausesAndEachStepIsADifferentDrawing() throws IOException {
+        Path strip = BLOCKSTATES.resolveSibling("textures/block/item_in_a.png");
+        JsonObject animation = JsonParser.parseString(Files.readString(strip.resolveSibling("item_in_a.png.mcmeta"))).getAsJsonObject().getAsJsonObject("animation");
+        BufferedImage image = ImageIO.read(strip.toFile());
+        int side = image.getWidth();
+
+        List<List<Integer>> steps = animation.getAsJsonArray("frames").asList().stream().map(frame -> {
+            assertTrue(frame.isJsonPrimitive(), "a step with a time of its own is a pause: " + frame);
+            return IntStream.of(image.getRGB(0, frame.getAsInt() * side, side, side, null, 0, side)).boxed().toList();
+        }).toList();
+
+        assertEquals(steps.size(), Set.copyOf(steps).size(), "two steps of the belt look the same");
     }
 
     /** Minecraft refuses a whole model for one box without a face, and draws the missing texture instead. */

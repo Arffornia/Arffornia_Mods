@@ -367,7 +367,7 @@ public class SpaceElevatorBlockEntity extends BlockEntity implements Progression
         return loading > 0 ? LaunchState.in(LaunchState.Kind.LOADING, loading) : LaunchState.of(LaunchState.Kind.READY);
     }
 
-    /** The flight as it is now goes to the clients, and this block is called back at its end. */
+    /** The flight as it is now goes to the clients, and this block is called back when the rocket is down again and at the end. */
     public void flightChanged() {
         if (level instanceof ServerLevel server) {
             RocketShow show = pad.show();
@@ -417,7 +417,7 @@ public class SpaceElevatorBlockEntity extends BlockEntity implements Progression
                 .anyMatch(mate -> mate.level() == level && mate.distanceToSqr(Vec3.atCenterOf(worldPosition)) < PICK_UP_WITHIN * PICK_UP_WITHIN);
     }
 
-    /** The end of a flight, or just after loading. Asked again when it comes too early: a flight can grow on the way. */
+    /** The rocket down again, the end of a flight, or just after loading. Asked again when it comes too early: a flight can grow on the way. */
     public void tick() {
         if (!(level instanceof ServerLevel server)) {
             return;
@@ -445,7 +445,7 @@ public class SpaceElevatorBlockEntity extends BlockEntity implements Progression
         refreshQuay();
     }
 
-    /** The rocket is a wall again once it is back: whoever walked onto its pad meanwhile would be shut inside. */
+    /** The rocket is a wall again once it is back: whoever walked onto its pad meanwhile would be shut inside. It does not wait for who has no spot. */
     private void clearThePad(ServerLevel server) {
         if (!pad.isRocketThere(server.getGameTime())) {
             return;

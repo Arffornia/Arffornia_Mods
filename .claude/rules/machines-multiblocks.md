@@ -191,7 +191,7 @@ paths:
 - Flight: `RocketPad` (saved, sent in the update tag) holds the level, the last `RocketShow` (size, level, lever tick), since
   when the crane loads, and the last stage the big flight was flown for. One goal per flight: `LaunchState` says why the console's Launch button waits,
   and the server refuses a launch while the rocket is out. A right click on the post only opens the screen. It changes only on events; every pose is `RocketMotion.pose` of the world
-  clock, so late joiners and restarts need nothing. The goal counts when Launch is pressed. The controller has no ticker: `scheduleTick` calls it back at the end of a flight.
+  clock, so late joiners and restarts need nothing. The goal counts when Launch is pressed. The controller has no ticker: `scheduleTick` calls it back when the rocket is down again (whoever stands on the pad is moved) and at the end of a flight.
 - A stage that opens is open at once; `RocketPad.openStage` owes it a flight, asked again after each flight and after a load.
   `StageNews` tells each player once, at that lift-off, from the stage saved with the player: no case for an absence or a plot.
   Without a rocket yet, a goal's pallets fly up (`CargoShot`).

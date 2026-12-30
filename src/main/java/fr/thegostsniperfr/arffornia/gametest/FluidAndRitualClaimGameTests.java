@@ -12,6 +12,7 @@ import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.CropBlock;
 import net.minecraft.world.level.block.state.BlockState;
@@ -80,8 +81,9 @@ public final class FluidAndRitualClaimGameTests {
                     int claimed = 0;
                     for (BlockPos pos : BlockPos.betweenClosed(brazier.offset(-8, -8, -8), brazier.offset(8, -1, 8))) {
                         if (!level.getBlockState(pos).isAir()) {
-                            free += pos.getX() < border.getX() ? 1 : 0;
-                            claimed += pos.getX() < border.getX() ? 0 : 1;
+                            boolean isClaimed = new ChunkPos(pos).equals(new ChunkPos(border));
+                            free += isClaimed ? 0 : 1;
+                            claimed += isClaimed ? 1 : 0;
                             level.removeBlock(pos.immutable(), false);
                         }
                     }

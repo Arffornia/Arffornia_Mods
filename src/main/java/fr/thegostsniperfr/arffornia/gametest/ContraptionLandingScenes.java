@@ -189,7 +189,8 @@ final class ContraptionLandingScenes {
 
         BlockPos bogey = stationTrack.relative(ahead).above();
         helper.startSequence()
-                .thenWaitUntil(() -> helper.assertTrue(station.getStation() != null, "the station finds its track"))
+                .thenWaitUntil(() -> helper.assertTrue(station.getStation() != null && level.isPositionEntityTicking(bogey) && level.isPositionEntityTicking(chest),
+                        "the station finds its track, and the glue will be seen in both chunks"))
                 .thenExecute(() -> {
                     helper.assertTrue(station.enterAssemblyMode(null), "the station builds trains");
                     helper.assertTrue(station.getAssemblyDirection() == ahead, "towards " + ahead + ", got " + station.getAssemblyDirection());
@@ -205,7 +206,7 @@ final class ContraptionLandingScenes {
                 .thenExecute(() -> {
                     station.assemble(UUID.randomUUID());
                     helper.assertTrue(level.getBlockState(bogey).isAir() == rides && level.getBlockState(chest).isAir() == rides,
-                            "the station " + (rides ? "builds" : "refuses") + " the train, got " + problem(station));
+                            "the station " + (rides ? "builds" : "refuses") + " the train, got " + problem(station) + ", bogey " + level.getBlockState(bogey) + ", chest " + level.getBlockState(chest));
                     station.exitAssemblyMode();
                 })
                 .thenIdle(30)

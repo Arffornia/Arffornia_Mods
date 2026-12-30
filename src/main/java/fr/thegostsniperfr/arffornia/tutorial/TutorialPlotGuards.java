@@ -216,6 +216,8 @@ public final class TutorialPlotGuards {
             if (player.getData(ModAttachments.TUTORIALS).savedInventory().isPresent()) {
                 PlotAllocator.restore(player, true);
             }
+            // A respawn is no change of dimension for the game.
+            TutorialFriends.cameHome(player);
         }
     }
 }

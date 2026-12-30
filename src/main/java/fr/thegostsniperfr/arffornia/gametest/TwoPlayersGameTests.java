@@ -54,6 +54,7 @@ import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 import java.util.List;
 import java.util.Optional;
 import java.util.concurrent.atomic.AtomicReference;
+import java.util.stream.IntStream;
 
 import static fr.thegostsniperfr.arffornia.gametest.RocketElevatorGameTests.asks;
 import static fr.thegostsniperfr.arffornia.gametest.TutorialContentGameTests.leaveServer;
@@ -84,6 +85,10 @@ public final class TwoPlayersGameTests {
 
     private static Container barrel(ServerPlayer player, BlockPos at) {
         return (Container) player.serverLevel().getBlockEntity(session(player).origin().offset(at));
+    }
+
+    private static int items(Container barrel) {
+        return IntStream.range(0, barrel.getContainerSize()).map(slot -> barrel.getItem(slot).getCount()).sum();
     }
 
     private static void takeAll(ServerPlayer player, Container barrel) {
@@ -165,6 +170,12 @@ public final class TwoPlayersGameTests {
         helper.startSequence()
                 .thenWaitUntil(() -> helper.assertTrue(inPlot(host), "in the room"))
                 .thenExecute(() -> {
+                    int before = items(barrel(host, CRAFT_BARREL));
+                    Tutorials.join(friend, session(host));
+                    Tutorials.leave(friend, LeaveReason.LEAVE);
+                    helper.assertTrue(items(barrel(host, CRAFT_BARREL)) == before, "nothing more in a barrel nobody touched, got "
+                            + items(barrel(host, CRAFT_BARREL)) + " for " + before);
+
                     Tutorials.join(friend, session(host));
                     takeAll(friend, barrel(host, CRAFT_BARREL));
                     Tutorials.leave(friend, LeaveReason.LEAVE);
@@ -228,6 +239,7 @@ public final class TwoPlayersGameTests {
     public static void aFriendWhoDiesDuringTheFilmGoesHomeWithTheirItemsAndTheHostPlaysOn(GameTestHelper helper) {
         ServerPlayer host = playerOn(helper);
         ServerPlayer friend = mateOf(helper, host);
+        ServerPlayer asker = playerOn(helper);
         friend.getInventory().add(new ItemStack(Items.EMERALD, 3));
         Tutorials.begin(host, TutorialUi.NEW_PLAYER, "test");
 
@@ -235,11 +247,16 @@ public final class TwoPlayersGameTests {
                 .thenWaitUntil(() -> helper.assertTrue(inPlot(host), "in the room"))
                 .thenExecute(() -> {
                     Tutorials.join(friend, session(host));
+                    TutorialFriends.ask(asker, Optional.of(friend));
+                    TutorialFriends.answer(friend, Optional.of(asker), true);
+                    helper.assertTrue(teleportCards(asker) == 0, "no teleport into the room");
                     die(helper, friend);
 
                     ServerPlayer again = respawn(friend);
 
                     helper.assertTrue(!TutorialDimension.isIn(again) && again.getInventory().countItem(Items.EMERALD) == 3, "home with their items");
+                    helper.assertTrue(teleportCards(asker) == 1, "their mate is offered the teleport, got " + teleportCards(asker));
+                    leaveServer(asker);
                     helper.assertTrue(inPlot(host) && session(host).partySize() == 1, "the host is still in the room");
                     leaveServer(again);
                     leaveServer(host);

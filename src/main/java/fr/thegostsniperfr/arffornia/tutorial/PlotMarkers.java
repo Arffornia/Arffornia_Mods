@@ -219,12 +219,18 @@ public final class PlotMarkers {
         }
     }
 
+    /** Adds what is missing from {@code contents}: a refill finds what the players left. */
     private static void barrel(ServerLevel level, BlockPos pos, List<ItemStack> contents) {
         level.setBlock(pos, Blocks.BARREL.defaultBlockState().setValue(BarrelBlock.FACING, Direction.UP), Block.UPDATE_CLIENTS);
         if (level.getBlockEntity(pos) instanceof BarrelBlockEntity barrel) {
+            Map<Item, Integer> left = new HashMap<>();
+            contents.forEach(stack -> left.put(stack.getItem(), barrel.countItem(stack.getItem())));
             int slot = 0;
             for (ItemStack stack : contents) {
                 ItemStack rest = stack.copy();
+                int present = Math.min(rest.getCount(), left.get(stack.getItem()));
+                left.merge(stack.getItem(), -present, Integer::sum);
+                rest.shrink(present);
                 for (; !rest.isEmpty() && slot < barrel.getContainerSize(); slot++) {
                     if (barrel.getItem(slot).isEmpty()) {
                         barrel.setItem(slot, rest.split(rest.getMaxStackSize()));

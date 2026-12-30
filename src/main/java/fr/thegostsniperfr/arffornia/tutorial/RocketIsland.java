@@ -31,7 +31,7 @@ public final class RocketIsland implements TutorialHooks {
     public static final RocketIsland INSTANCE = new RocketIsland();
     public static final String COMMAND = "rocket";
 
-    public enum Visit { ARRIVED, OFF, IN_TUTORIAL, NOT_STANDING, HURT, WITH_A_PARROT }
+    public enum Visit { ARRIVED, OFF, IN_TUTORIAL, NOT_STANDING, HURT, WITH_A_PARROT, IN_QUEUE, TOO_SOON }
 
     private static final int ROW = -2;
     /** Above any land of the End, where the GameTests run this dimension. */
@@ -42,6 +42,11 @@ public final class RocketIsland implements TutorialHooks {
     private static final int LONGEST_WAIT = 200;
     private static final int WAY_HOME_RADIUS = 3;
     private static final TicketType<Unit> WAY_HOME = TicketType.create("arffornia_island_way_home", (a, b) -> 0, LONGEST_WAIT);
+
+    /** Between two walks: each one saves the player, swaps their inventory and loads the way there and back. */
+    static final int COOLDOWN_TICKS = 5 * 60 * 20;
+    /** When each player last went. Kept through a disconnect, or logging in again would skip the wait. */
+    private static final Map<UUID, Long> LAST_VISIT = new HashMap<>();
 
     /** Visitors who asked to come back, and the tick they go whatever is loaded. */
     private static final Map<UUID, Long> LEAVING = new HashMap<>();
@@ -77,12 +82,25 @@ public final class RocketIsland implements TutorialHooks {
         if (!player.getShoulderEntityLeft().isEmpty() || !player.getShoulderEntityRight().isEmpty()) {
             return Visit.WITH_A_PARROT;
         }
+        if (secondsToWait(player) > 0) {
+            return Visit.TOO_SOON;
+        }
         PlotLandmark.build(level, CONTROLLER);
         PlotAllocator.current().ifPresent(plots -> plots.leaveQueue(player.getUUID()));
         PlotAllocator.swapInventory(player, "the rocket's island");
         arrive(player, level);
+        LAST_VISIT.put(player.getUUID(), (long) player.server.getTickCount());
         player.sendSystemMessage(ServerLang.translatable("chat.arffornia.island.arrived", command("chat.arffornia.island.back_button")).withStyle(ChatFormatting.GOLD));
         return Visit.ARRIVED;
+    }
+
+    private static long secondsToWait(ServerPlayer player) {
+        Long last = LAST_VISIT.get(player.getUUID());
+        return last == null ? 0 : secondsToWait(last, player.server.getTickCount());
+    }
+
+    static long secondsToWait(long lastVisit, long now) {
+        return Math.max(0, (COOLDOWN_TICKS - (now - lastVisit) + 19) / 20);
     }
 
     /** Sends them back as soon as the place they left is loaded; false when they are not on the island. */
@@ -118,9 +136,12 @@ public final class RocketIsland implements TutorialHooks {
             case NOT_STANDING -> "chat.arffornia.island.not_standing";
             case HURT -> "chat.arffornia.island.hurt";
             case WITH_A_PARROT -> "chat.arffornia.island.parrot";
+            case IN_QUEUE -> "chat.arffornia.island.in_queue";
+            case TOO_SOON -> "chat.arffornia.island.too_soon";
         };
         if (refusal != null) {
-            player.sendSystemMessage(ServerLang.translatable(refusal).withStyle(ChatFormatting.RED));
+            long wait = secondsToWait(player);
+            player.sendSystemMessage(ServerLang.translatable(refusal, wait / 60, wait % 60).withStyle(ChatFormatting.RED));
         }
         return visit == Visit.ARRIVED ? 1 : 0;
     }
@@ -141,6 +162,7 @@ public final class RocketIsland implements TutorialHooks {
         if (now % CHECK_TICKS != 0) {
             return;
         }
+        LAST_VISIT.values().removeIf(last -> secondsToWait(last, now) == 0);
         ServerLevel level = server.getLevel(TutorialDimension.LEVEL);
         if (level == null) {
             return;
@@ -222,6 +244,7 @@ public final class RocketIsland implements TutorialHooks {
     static void onServerStopping(MinecraftServer server) {
         server.getPlayerList().getPlayers().forEach(RocketIsland::onLogout);
         LEAVING.clear();
+        LAST_VISIT.clear();
     }
 
     @Override

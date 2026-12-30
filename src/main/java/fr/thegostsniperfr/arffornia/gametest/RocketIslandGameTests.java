@@ -5,6 +5,11 @@ import fr.thegostsniperfr.arffornia.Arffornia;
 import fr.thegostsniperfr.arffornia.config.TutorialConfig;
 import fr.thegostsniperfr.arffornia.progression.MilestoneResult;
 import fr.thegostsniperfr.arffornia.progression.ModAttachments;
+import fr.thegostsniperfr.arffornia.shop.PendingReward;
+import fr.thegostsniperfr.arffornia.shop.RewardEntry;
+import fr.thegostsniperfr.arffornia.shop.LootStash;
+import fr.thegostsniperfr.arffornia.shop.RewardDelivery;
+import fr.thegostsniperfr.arffornia.tutorial.PlotAllocator;
 import fr.thegostsniperfr.arffornia.tutorial.RocketIsland;
 import fr.thegostsniperfr.arffornia.tutorial.RocketIsland.Visit;
 import fr.thegostsniperfr.arffornia.tutorial.TutorialDef;
@@ -361,6 +366,30 @@ public final class RocketIslandGameTests {
         helper.assertTrue(falling == Visit.NOT_STANDING && hurt == Visit.HURT && isStillThere, "refused, got " + falling + " and " + hurt);
         helper.succeed();
     }
+
+    @GameTest(template = "platform", batch = OPEN, timeoutTicks = 400)
+    public static void aVisitorWaitsBeforeTheNextWalkButNeverToComeBack(GameTestHelper helper) {
+        ServerPlayer player = standing(helper);
+        player.setOnGround(false);
+        RocketIsland.visit(player);
+        player.setOnGround(true);
+        go(helper, player);
+
+        RocketIsland.toggle(player);
+
+        helper.startSequence()
+                .thenWaitUntil(() -> helper.assertTrue(!RocketIsland.isOn(player), "still on the island"))
+                .thenExecute(() -> {
+                    player.setOnGround(true);
+                    Visit again = RocketIsland.visit(player);
+                    boolean isHome = player.level() == helper.getLevel();
+                    GameTestPlayers.leave(player);
+                    helper.assertTrue(again == Visit.TOO_SOON && isHome, "too soon for another walk, got " + again);
+                })
+                .thenSucceed();
+    }
+
+
 
     @GameTest(template = "platform", batch = CLOSED, timeoutTicks = 400)
     public static void theIslandIsClosedByDefaultAndClosingItSendsVisitorsHome(GameTestHelper helper) {

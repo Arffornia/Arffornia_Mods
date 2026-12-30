@@ -95,7 +95,7 @@ public final class SettlingTankGameTests {
         }
     }
 
-    private static final Tank SMALLEST = new Tank(3, 3, 3);
+    static final Tank SMALLEST = new Tank(3, 3, 3);
 
     private static void build(GameTestHelper helper, Tank tank, Map<BlockPos, Block> overrides) {
         BlockPos low = tank.low();

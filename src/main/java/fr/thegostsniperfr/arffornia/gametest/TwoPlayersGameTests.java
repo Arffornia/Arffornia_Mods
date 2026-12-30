@@ -6,9 +6,12 @@ import fr.thegostsniperfr.arffornia.block.entity.SpaceElevatorBlockEntity;
 import fr.thegostsniperfr.arffornia.block.spaceelevator.ElevatorLayout;
 import fr.thegostsniperfr.arffornia.block.spaceelevator.ElevatorPhases;
 import fr.thegostsniperfr.arffornia.block.spaceelevator.PartLook;
+import fr.thegostsniperfr.arffornia.item.ModItems;
 import fr.thegostsniperfr.arffornia.machine.MachineMenu;
+import fr.thegostsniperfr.arffornia.machine.settling.SettlingTankBlockEntity;
 import fr.thegostsniperfr.arffornia.multiblock.MultiblockMachineBlockEntity;
 import fr.thegostsniperfr.arffornia.network.ClientboundTutorialActionPacket;
+import fr.thegostsniperfr.arffornia.network.ClientboundTutorialCardPacket;
 import fr.thegostsniperfr.arffornia.network.ServerPayloadChecks;
 import fr.thegostsniperfr.arffornia.network.ServerboundLaunchElevatorPacket;
 import fr.thegostsniperfr.arffornia.progression.ModAttachments;
@@ -29,17 +32,23 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.GlobalPos;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.Container;
 import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.animal.Cod;
 import net.minecraft.world.entity.player.Inventory;
+import net.minecraft.world.inventory.AbstractContainerMenu;
 import net.minecraft.world.inventory.ClickType;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.chunk.LevelChunk;
 import net.minecraft.world.phys.Vec3;
+import net.neoforged.neoforge.common.NeoForge;
 import net.neoforged.neoforge.common.util.FakePlayer;
+import net.neoforged.neoforge.event.entity.player.PlayerEvent;
 import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 
@@ -60,6 +69,8 @@ public final class TwoPlayersGameTests {
     private static final String FIRST_POWER = "tutorial/first_power";
     private static final BlockPos CRAFT_BARREL = new BlockPos(13, 5, 21), DELIVERY_BARREL = new BlockPos(20, 5, 21);
     private static final int GOAL = 10;
+    /** The game never stops when the last test ends while the chunks around a returning player still load. */
+    private static final int SETTLE_TICKS = 20;
 
     private TwoPlayersGameTests() {
     }
@@ -167,9 +178,14 @@ public final class TwoPlayersGameTests {
 
                     Tutorials.goTo(host, "deliver");
                     Tutorials.join(friend, session(host));
+                    barrel(host, CRAFT_BARREL).clearContent();
+                    host.getInventory().clearContent();
                     takeAll(friend, barrel(host, DELIVERY_BARREL));
+                    barrel(host, DELIVERY_BARREL).setItem(0, new ItemStack(Items.DIAMOND));
                     Tutorials.leave(friend, LeaveReason.LEAVE);
-                    helper.assertTrue(!barrel(host, DELIVERY_BARREL).isEmpty(), "the delivery can still be done");
+                    helper.assertTrue(barrel(host, DELIVERY_BARREL).countItem(Items.DIAMOND) == 1, "what the host put there stays");
+                    helper.assertTrue(!barrel(host, DELIVERY_BARREL).getItem(1).isEmpty(), "the delivery can still be done");
+                    helper.assertTrue(barrel(host, CRAFT_BARREL).isEmpty(), "no parts for a second Space Elevator");
                     leaveServer(friend);
                     leaveServer(host);
                 })
@@ -229,6 +245,7 @@ public final class TwoPlayersGameTests {
                     leaveServer(again);
                     leaveServer(host);
                 })
+                .thenIdle(SETTLE_TICKS)
                 .thenSucceed();
     }
 
@@ -255,6 +272,35 @@ public final class TwoPlayersGameTests {
                     leaveServer(again);
                     leaveServer(host);
                 })
+                .thenIdle(SETTLE_TICKS)
+                .thenSucceed();
+    }
+
+    @GameTest(template = "platform", timeoutTicks = 900, batch = "two_players_death")
+    public static void aDeadFriendWhoseFirstStepsResumeBeforeTheRespawnKeepsTheirItems(GameTestHelper helper) {
+        ServerPlayer host = playerOn(helper);
+        ServerPlayer friend = mateOf(helper, host);
+        friend.getInventory().add(new ItemStack(Items.EMERALD, 3));
+        Tutorials.begin(friend, TutorialUi.FIRST_STEPS, "test");
+        Tutorials.begin(host, TutorialPlotGameTests.instanced(TutorialPlotGameTests.WAIT_FOREVER, "[]").id(), "test");
+
+        helper.startSequence()
+                .thenWaitUntil(() -> helper.assertTrue(inPlot(host), "in the room"))
+                .thenExecute(() -> {
+                    Tutorials.join(friend, session(host));
+                    helper.assertTrue(inPlot(friend), "the friend too");
+                    die(helper, friend);
+                    Tutorials.skipStep(host);
+                    helper.assertTrue(session(friend).def().id().equals(TutorialUi.FIRST_STEPS), "the first steps run again");
+
+                    ServerPlayer again = respawn(friend);
+
+                    helper.assertTrue(again.getInventory().countItem(Items.EMERALD) == 3 && again.getData(ModAttachments.TUTORIALS).savedInventory().isEmpty(),
+                            "home with their items, got " + again.getInventory().countItem(Items.EMERALD));
+                    leaveServer(again);
+                    leaveServer(host);
+                })
+                .thenIdle(SETTLE_TICKS)
                 .thenSucceed();
     }
 
@@ -278,6 +324,7 @@ public final class TwoPlayersGameTests {
                             "home with their items, got " + again.getInventory().countItem(Items.EMERALD));
                     leaveServer(again);
                 })
+                .thenIdle(SETTLE_TICKS)
                 .thenSucceed();
     }
 
@@ -319,24 +366,48 @@ public final class TwoPlayersGameTests {
                 .thenSucceed();
     }
 
+    @GameTest(template = "platform", timeoutTicks = 300, batch = "two_players_first_steps")
+    public static void aPlankInHandDoesNotFinishTheLineAtHomeInTheMiddleOfAStep(GameTestHelper helper) {
+        ServerPlayer player = playerOn(helper);
+        Tutorials.begin(player, TutorialUi.FIRST_LINE_HOME, "test");
+        String before = stepOf(player);
+
+        player.getInventory().add(new ItemStack(ModItems.TARRED_PLANK.get()));
+
+        helper.runAfterDelay(12, () -> {
+            String after = stepOf(player);
+            leaveServer(player);
+            helper.assertTrue("smelter".equals(before) && "smelter".equals(after), "still at the smelter, got " + before + " then " + after);
+            helper.succeed();
+        });
+    }
+
+    private static long teleportCards(ServerPlayer player) {
+        return ClientPackets.sentTo(player, ClientboundTutorialCardPacket.class).filter(packet -> packet.card() == ClientboundTutorialCardPacket.Card.TELEPORT).count();
+    }
+
     @GameTest(template = "platform")
-    public static void theTeleportToAFriendInATutorialWaitsUntilTheyAreBack(GameTestHelper helper) {
-        FakePlayer asker = TutorialFriendGameTests.known(helper, "early", new BlockPos(1, 2, 1));
-        FakePlayer friend = TutorialFriendGameTests.known(helper, "touring", new BlockPos(3, 2, 3));
+    public static void theTeleportToAFriendInATutorialIsOfferedAgainWhenTheyAreBack(GameTestHelper helper) {
+        ServerPlayer asker = TutorialPlotGameTests.equipped(helper);
+        ServerPlayer friend = TutorialPlotGameTests.equipped(helper);
         TutorialFriends.ask(asker, Optional.of(friend));
         TutorialFriends.answer(friend, Optional.of(asker), true);
+        long offered = teleportCards(asker);
 
         friend.setServerLevel(helper.getLevel().getServer().getLevel(TutorialDimension.LEVEL));
-        boolean during = TutorialFriends.teleport(asker, Optional.of(friend));
+        boolean isTakenDuring = TutorialFriends.teleport(asker, Optional.of(friend));
+        long during = teleportCards(asker);
         friend.setServerLevel(helper.getLevel());
-        boolean after = TutorialFriends.teleport(asker, Optional.of(friend));
-        boolean again = TutorialFriends.teleport(asker, Optional.of(friend));
+        NeoForge.EVENT_BUS.post(new PlayerEvent.PlayerChangedDimensionEvent(friend, TutorialDimension.LEVEL, helper.getLevel().dimension()));
+        long after = teleportCards(asker);
+        boolean isTakenAfter = TutorialFriends.teleport(asker, Optional.of(friend));
+        boolean isTakenTwice = TutorialFriends.teleport(asker, Optional.of(friend));
 
-        TutorialFriends.forget(asker.getUUID());
-        TutorialFriends.forget(friend.getUUID());
-        helper.assertTrue(!during, "not into a tutorial");
-        helper.assertTrue(after, "once they are back");
-        helper.assertTrue(!again, "and only once");
+        TutorialPlotGameTests.leaveServer(asker);
+        TutorialPlotGameTests.leaveServer(friend);
+        helper.assertTrue(!isTakenDuring && offered == 1 && during == 1, "not into a tutorial, and no card meanwhile, got " + offered + " then " + during);
+        helper.assertTrue(after == 2, "a new card when the friend is back, got " + after);
+        helper.assertTrue(isTakenAfter && !isTakenTwice, "it works, once");
         helper.succeed();
     }
 
@@ -422,12 +493,18 @@ public final class TwoPlayersGameTests {
         elevator.pad().setShow(RocketShow.at(RocketShow.Size.ORDINARY, 0, justBeforeItIsBack));
         elevator.flightChanged();
         mate.teleportTo(middle.getX() + 0.5, bottom, middle.getZ() + 0.5);
+        Cod keptFish = new Cod(EntityType.COD, helper.getLevel());
+        keptFish.setCustomName(Component.literal("Bubbles"));
+        keptFish.setNoAi(true);
+        keptFish.moveTo(mate.position());
+        helper.getLevel().addFreshEntity(keptFish);
         boolean isFreeBefore = helper.getLevel().noCollision(mate, mate.getBoundingBox());
 
         helper.runAfterDelay(30, () -> {
             boolean isBack = elevator.isRocketOnPad();
             boolean isFree = helper.getLevel().noCollision(mate, mate.getBoundingBox());
             Vec3 at = mate.position();
+            keptFish.discard();
             GameTestPlayers.leave(mate);
             SpaceElevatorBuildGameTests.forget(helper, elevator);
             helper.assertTrue(isFreeBefore && isBack, "the pad was free, then the rocket came back: " + isFreeBefore + ", " + isBack);
@@ -508,6 +585,24 @@ public final class TwoPlayersGameTests {
         helper.assertTrue(machine.items().getStackInSlot(0).getCount() == 15 && machine.items().getStackInSlot(output).getCount() == 16,
                 "5 added and 4 taken, got " + machine.items().getStackInSlot(0) + " and " + machine.items().getStackInSlot(output));
         helper.assertTrue(isMarkedAfterAdding && isMarkedAfterTaking, "the machine is marked as changed after both: " + isMarkedAfterAdding + ", " + isMarkedAfterTaking);
+        helper.succeed();
+    }
+
+    @GameTest(template = "platform")
+    public static void slagPartlyTakenFromASettlingTankMarksTheTankAsChanged(GameTestHelper helper) {
+        SettlingTankBlockEntity tank = SettlingTankGameTests.formed(helper, SettlingTankGameTests.SMALLEST);
+        FakePlayer player = SettlingTankGameTests.player(helper, GameTestIds.next());
+        AbstractContainerMenu menu = tank.createMenu(1, player.getInventory(), player);
+        LevelChunk chunk = helper.getLevel().getChunkAt(tank.getBlockPos());
+        menu.slots.getFirst().set(new ItemStack(Items.IRON_INGOT, 20));
+        for (int slot = 0; slot < 36; slot++) {
+            player.getInventory().setItem(slot, slot == 0 ? new ItemStack(Items.IRON_INGOT, 60) : new ItemStack(Items.COBBLESTONE, 64));
+        }
+
+        chunk.setUnsaved(false);
+        menu.clicked(0, 0, ClickType.QUICK_MOVE, player);
+
+        helper.assertTrue(menu.slots.getFirst().getItem().getCount() == 16 && chunk.isUnsaved(), "4 taken and the tank marked, got " + menu.slots.getFirst().getItem());
         helper.succeed();
     }
 }

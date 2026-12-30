@@ -22,6 +22,13 @@ public record QuestDef(String id, String path, String band, int xp, int arffs, M
     /** The one level of a quest, in the achievements' terms. */
     public static final int DONE = 1;
 
+    /** The same for quests that differ only by how many are asked, or by when they open. */
+    JsonObject whatToDo() {
+        JsonObject what = criteria.deepCopy();
+        what.remove("conditions");
+        return what;
+    }
+
     /** Throws with the reason when this mod cannot read the quest. */
     public static QuestDef parse(JsonObject json) {
         String key = json.get("key").getAsString();

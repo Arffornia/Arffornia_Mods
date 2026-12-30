@@ -4,6 +4,8 @@
   "package": "fr.thegostsniperfr.arffornia.mixin.compat.mekanism",
   "compatibilityLevel": "JAVA_21",
   "mixins": [
+    "ElectricPumpMixin",
+    "FluidicPlenisherMixin",
     "QIOCraftingWindowMixin"
   ],
   "injectors": {

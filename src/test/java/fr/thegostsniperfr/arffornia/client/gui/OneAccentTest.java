@@ -25,7 +25,7 @@ class OneAccentTest {
     private static final Pattern NAMED = Pattern.compile("ChatFormatting\\.(?:DARK_)?(?:AQUA|BLUE)\\b|\\bTEAL\\b|ArfTokens\\.SECOND");
 
     /** Colours that mean something of their own: the website's palette, ranks, a team's own colour, the capsule's tether, the title screen. */
-    private static final Set<String> OWN_COLOURS = Set.of("client/gui/ArfTokens.java", "achievement/Tier.java", "crate/CrateRarity.java", "rocket/TeamColour.java",
+    private static final Set<String> OWN_COLOURS = Set.of("client/gui/ArfTokens.java", "achievement/Tier.java", "rocket/TeamColour.java",
             "client/station/TetherCapsules.java", "client/screen/title/ArfTitleScreen.java",
             // Not colours: the constants of random number generators.
             "client/screen/smelter/EntryTimeline.java", "rocket/RocketSmoke.java");

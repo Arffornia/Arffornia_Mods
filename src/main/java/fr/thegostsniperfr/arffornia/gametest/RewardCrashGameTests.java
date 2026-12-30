@@ -1,5 +1,6 @@
 package fr.thegostsniperfr.arffornia.gametest;
 
+import com.google.gson.JsonObject;
 import com.mojang.authlib.GameProfile;
 import fr.thegostsniperfr.arffornia.Arffornia;
 import fr.thegostsniperfr.arffornia.progression.ModAttachments;
@@ -11,6 +12,9 @@ import fr.thegostsniperfr.arffornia.shop.RewardClaimLedger;
 import fr.thegostsniperfr.arffornia.shop.RewardEntry;
 import fr.thegostsniperfr.arffornia.shop.RewardHandler;
 import fr.thegostsniperfr.arffornia.shop.RewardsClient;
+import fr.thegostsniperfr.arffornia.shop.ShopConfig;
+import net.minecraft.gametest.framework.AfterBatch;
+import net.minecraft.gametest.framework.BeforeBatch;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.nbt.CompoundTag;
@@ -19,6 +23,7 @@ import net.minecraft.nbt.NbtAccounter;
 import net.minecraft.nbt.NbtIo;
 import net.minecraft.nbt.Tag;
 import net.minecraft.server.MinecraftServer;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
@@ -37,6 +42,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
 import java.util.concurrent.CompletableFuture;
+import java.util.stream.Stream;
 
 /**
  * A server crash at each point of a claim, then a restart. What outlives the crash is only what a real one leaves: the
@@ -48,6 +54,10 @@ import java.util.concurrent.CompletableFuture;
 public final class RewardCrashGameTests {
     private static final int DIAMONDS = 3;
     private static final String NODE = "cosmetic.crash_test";
+    /** A rank of the pack, with the letters its LuckPerms id really has. */
+    private static final String RANK = "maître-d’atelier";
+    private static final String RANK_BATCH = "rank_rewards";
+    private static List<? extends String> allowedRanksBefore;
 
     private enum Kill {
         BEFORE_THE_CLAIM_IS_SAVED, AFTER_THE_CLAIM_IS_SAVED, BEFORE_THE_WEBSITE_RECORDS_IT, AFTER_THE_WEBSITE_RECORDED_IT,
@@ -67,7 +77,7 @@ public final class RewardCrashGameTests {
         @Nullable
         String claimedWith;
         int refusedClaims;
-        boolean permissionStored;
+        final List<String> granted = new ArrayList<>();
 
         Durable(GameTestHelper helper, PendingReward reward) {
             this.helper = helper;
@@ -179,16 +189,23 @@ public final class RewardCrashGameTests {
 
         @Override
         public CompletableFuture<Void> setPermission(UUID uuid, String node, boolean value) {
+            return grant(node);
+        }
+
+        /** Stores like LuckPerms: what the player already has is not added again. */
+        private CompletableFuture<Void> grant(String granted) {
             if (diesAt(Kill.BEFORE_THE_PERMISSION_IS_STORED)) {
                 return new CompletableFuture<>();
             }
-            durable.permissionStored = true;
+            if (!durable.granted.contains(granted)) {
+                durable.granted.add(granted);
+            }
             return diesAt(Kill.AFTER_THE_PERMISSION_IS_STORED) ? new CompletableFuture<>() : CompletableFuture.completedFuture(null);
         }
 
         @Override
         public CompletableFuture<Void> addGroup(UUID uuid, String group) {
-            return CompletableFuture.completedFuture(null);
+            return grant(group);
         }
     }
 
@@ -203,7 +220,11 @@ public final class RewardCrashGameTests {
 
     /** One run per kill, then two runs that are left alone: the reward must be there after the first, and not twice after the second. */
     private static CompletableFuture<Void> crashThenRestart(GameTestHelper helper, List<Kill> kills) {
-        Durable durable = new Durable(helper, reward());
+        return crashThenRestart(helper, kills, reward(), NODE);
+    }
+
+    private static CompletableFuture<Void> crashThenRestart(GameTestHelper helper, List<Kill> kills, PendingReward reward, String grant) {
+        Durable durable = new Durable(helper, reward);
         CompletableFuture<Void> runs = CompletableFuture.completedFuture(null);
         for (Kill kill : kills) {
             runs = runs.thenComposeAsync(ignored -> {
@@ -216,7 +237,7 @@ public final class RewardCrashGameTests {
             runs = runs.thenComposeAsync(ignored -> new Run(durable, null).play(), durable.server).thenRunAsync(() -> {
                 int diamonds = diamondsOnDisk(durable);
                 helper.assertTrue(diamonds == DIAMONDS, when + ": " + diamonds + " diamonds on the disk instead of " + DIAMONDS);
-                helper.assertTrue(durable.permissionStored, when + ": permission lost");
+                helper.assertTrue(durable.granted.equals(List.of(grant)), when + ": " + durable.granted + " instead of " + grant);
                 helper.assertTrue(durable.claimedWith != null && durable.refusedClaims == 0, when + ": claimed with another key");
                 helper.assertTrue(durable.loadPlayer().getData(ModAttachments.REWARD_CLAIMS).open().isEmpty(), when + ": claim still open");
             }, durable.server);
@@ -276,6 +297,36 @@ public final class RewardCrashGameTests {
     @GameTest(template = "platform", timeoutTicks = 200)
     public static void rewardArrivesOnceAfterACrashOnceTheItemsAreSaved(GameTestHelper helper) {
         succeedAfter(helper, crashThenRestart(helper, List.of(Kill.AFTER_THE_ITEMS_ARE_SAVED)));
+    }
+
+    @BeforeBatch(batch = RANK_BATCH)
+    public static void allowTheRank(ServerLevel level) {
+        allowedRanksBefore = ShopConfig.ALLOWED_RANK_GROUPS.get();
+        ShopConfig.ALLOWED_RANK_GROUPS.set(List.of(RANK));
+    }
+
+    @AfterBatch(batch = RANK_BATCH)
+    public static void restoreTheAllowedRanks(ServerLevel level) {
+        ShopConfig.ALLOWED_RANK_GROUPS.set(allowedRanksBefore);
+    }
+
+    /** As the website sends it. */
+    private static PendingReward rankReward() {
+        JsonObject rank = new JsonObject();
+        rank.addProperty("type", "rank");
+        rank.addProperty("group", RANK);
+        return new PendingReward(GameTestIds.next(), "shop", List.of(new RewardEntry.Item("minecraft:diamond", DIAMONDS), RewardEntry.parse(rank)));
+    }
+
+    @GameTest(template = "platform", timeoutTicks = 200, batch = RANK_BATCH)
+    public static void aRankArrivesOnceWithoutACrash(GameTestHelper helper) {
+        succeedAfter(helper, crashThenRestart(helper, List.of(), rankReward(), RANK));
+    }
+
+    @GameTest(template = "platform", timeoutTicks = 600, batch = RANK_BATCH)
+    public static void aRankArrivesOnceAfterACrashAtAnyPoint(GameTestHelper helper) {
+        succeedAfter(helper, CompletableFuture.allOf(Stream.of(Kill.values())
+                .map(kill -> crashThenRestart(helper, List.of(kill), rankReward(), RANK)).toArray(CompletableFuture[]::new)));
     }
 
     /** A claim already on the disk is not saved again, and nothing is left to do once the items are saved. */
@@ -362,7 +413,7 @@ public final class RewardCrashGameTests {
         succeedAfter(helper, run.play().thenRunAsync(() -> helper.assertTrue(run.player.getInventory().countItem(Items.DIAMOND) == 0, "nothing given yet"), durable.server)
                 .thenComposeAsync(ignored -> run.handler.claimRewardsForPlayer(run.player), durable.server)
                 .thenRunAsync(() -> {
-                    helper.assertTrue(durable.permissionStored, "permission granted by the next attempt");
+                    helper.assertTrue(!durable.granted.isEmpty(), "permission granted by the next attempt");
                     helper.assertTrue(diamondsOnDisk(durable) == DIAMONDS, "items given once");
                 }, durable.server));
     }
@@ -384,7 +435,7 @@ public final class RewardCrashGameTests {
 
         succeedAfter(helper, run.play().thenRunAsync(() -> {
             helper.assertTrue(run.player.getInventory().countItem(Items.DIAMOND) == 0, "no room, nothing given");
-            helper.assertTrue(!durable.permissionStored, "no permission either while the claim waits");
+            helper.assertTrue(durable.granted.isEmpty(), "no permission either while the claim waits");
             helper.assertTrue(!LootStash.has(run.player), "its claim stays open instead of going to the stash");
             run.player.getInventory().setItem(5, ItemStack.EMPTY);
         }, durable.server).thenComposeAsync(ignored -> run.handler.claimRewardsForPlayer(run.player), durable.server)

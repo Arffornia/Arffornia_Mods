@@ -14,6 +14,8 @@ import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.nbt.NbtAccounter;
 import net.minecraft.nbt.NbtIo;
+import net.minecraft.network.chat.Component;
+import net.minecraft.network.chat.contents.TranslatableContents;
 import net.minecraft.server.level.ServerPlayer;
 import fr.thegostsniperfr.arffornia.item.ModItems;
 import net.minecraft.world.entity.item.ItemEntity;
@@ -37,6 +39,7 @@ import java.util.Queue;
 import java.util.UUID;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.CopyOnWriteArrayList;
+import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.concurrent.atomic.AtomicInteger;
 
 /** Claim orchestration against a scripted {@link RewardsClient}: delivery happens only after a successful claim, once. */
@@ -123,6 +126,27 @@ public final class RewardHandlerGameTests {
         });
     }
 
+    /** "Where do I collect it?" is asked when the first reward waits, not before. */
+    @GameTest(template = "platform", timeoutTicks = 100)
+    public static void aWaitingRewardShowsWhereToCollectIt(GameTestHelper helper) {
+        String tip = "arffornia:field_guide/rewards";
+        ServerPlayer player = player(helper);
+        ScriptedClient client = new ScriptedClient();
+        client.pending.add(new RewardsClient.PendingResult.Found(List.of()));
+        client.pending.add(new RewardsClient.PendingResult.Found(List.of(diamonds(GameTestIds.next(), 2))));
+        RewardHandler handler = new RewardHandler(client, helper.getLevel().getServer(), uuid -> player);
+        AtomicBoolean wasEarly = new AtomicBoolean();
+
+        handler.announceWaiting(player)
+                .thenRun(() -> wasEarly.set(player.getData(ModAttachments.TUTORIALS).tipSeen(tip)))
+                .thenCompose(ignored -> handler.announceWaiting(player))
+                .whenComplete((ignored, error) -> helper.getLevel().getServer().execute(() -> {
+                    helper.assertTrue(error == null && !wasEarly.get(), "nothing waits, nothing to say, error " + error);
+                    helper.assertTrue(player.getData(ModAttachments.TUTORIALS).tipSeen(tip), "the tip comes with the reward");
+                    helper.succeed();
+                }));
+    }
+
     /** The game gives the tour's items itself; the website's copy stays claimable until the tour's report closes it. */
     @GameTest(template = "platform", timeoutTicks = 100)
     public static void theTourKitOfTheWebsiteIsNeverGivenAgain(GameTestHelper helper) {
@@ -138,6 +162,54 @@ public final class RewardHandlerGameTests {
                     "only the other reward is claimed, got " + client.claimKeys);
             helper.assertTrue(player.getInventory().countItem(Items.DIAMOND) == 2, "and given");
         });
+    }
+
+    private static PendingReward kit(long id) {
+        return new PendingReward(id, "path_level", List.of(new RewardEntry.Item("minecraft:diamond", 2)));
+    }
+
+    /** The button of "My path" runs the chat command: pressed twice, or beside the command, it gives one kit. */
+    @GameTest(template = "platform", timeoutTicks = 100)
+    public static void aKitAskedTwiceAtOnceIsGivenOnce(GameTestHelper helper) {
+        ServerPlayer player = player(helper);
+        PendingReward kit = kit(GameTestIds.next());
+        ScriptedClient client = new ScriptedClient();
+        client.pending.add(new RewardsClient.PendingResult.Found(List.of(kit)));
+        client.pending.add(new RewardsClient.PendingResult.Found(List.of(kit)));
+        client.pending.add(new RewardsClient.PendingResult.Found(List.of()));
+        client.claims.add(new RewardsClient.ClaimResult.Claimed(kit));
+        RewardHandler handler = new RewardHandler(client, helper.getLevel().getServer(), uuid -> player);
+        AtomicBoolean waited = new AtomicBoolean();
+
+        handler.isKitWaiting(player.getUUID())
+                .thenAccept(waited::set)
+                .thenCompose(ignored -> CompletableFuture.allOf(handler.claimRewardsForPlayer(player), handler.claimRewardsForPlayer(player)))
+                .thenCompose(ignored -> handler.isKitWaiting(player.getUUID()))
+                .whenComplete((waits, error) -> helper.getLevel().getServer().execute(() -> {
+                    helper.assertTrue(error == null, "no error, got " + error);
+                    helper.assertTrue(waited.get() && !waits, "the kit waits before, not after");
+                    helper.assertTrue(player.getInventory().countItem(Items.DIAMOND) == 2, "one kit, got " + player.getInventory().countItem(Items.DIAMOND));
+                    helper.succeed();
+                }));
+    }
+
+    @GameTest(template = "platform", timeoutTicks = 100)
+    public static void aKitThatDoesNotFitStillWaits(GameTestHelper helper) {
+        ServerPlayer player = player(helper);
+        fill(player, 36);
+        PendingReward kit = kit(GameTestIds.next());
+        ScriptedClient client = new ScriptedClient();
+        client.pending.add(new RewardsClient.PendingResult.Found(List.of(kit)));
+        client.pending.add(new RewardsClient.PendingResult.Found(List.of(kit)));
+        RewardHandler handler = new RewardHandler(client, helper.getLevel().getServer(), uuid -> player);
+
+        handler.claimRewardsForPlayer(player)
+                .thenCompose(ignored -> handler.isKitWaiting(player.getUUID()))
+                .whenComplete((waits, error) -> helper.getLevel().getServer().execute(() -> {
+                    helper.assertTrue(error == null && waits, "the kit still waits, error " + error);
+                    helper.assertTrue(client.claimKeys.isEmpty() && nothingDropped(helper, player), "nothing claimed, nothing dropped");
+                    helper.succeed();
+                }));
     }
 
     @GameTest(template = "platform", timeoutTicks = 100)
@@ -284,6 +356,31 @@ public final class RewardHandlerGameTests {
     }
 
     @GameTest(template = "platform", timeoutTicks = 100)
+    public static void aRewardThatCannotBeGivenYetIsNotReportedAsClaimed(GameTestHelper helper) {
+        List<String> told = new CopyOnWriteArrayList<>();
+        ServerPlayer player = new FakePlayer(helper.getLevel(), new GameProfile(UUID.randomUUID(), "claimer")) {
+            @Override
+            public void sendSystemMessage(Component message) {
+                if (message.getContents() instanceof TranslatableContents text) {
+                    told.add(text.getKey());
+                }
+            }
+        };
+        player.setPos(helper.absoluteVec(new Vec3(1, 2, 1)));
+        PendingReward given = diamonds(GameTestIds.next(), 2);
+        PendingReward waiting = new PendingReward(GameTestIds.next(), "shop", List.of(new RewardEntry.Rank("not_allowed")));
+        ScriptedClient client = new ScriptedClient();
+        client.pending.add(new RewardsClient.PendingResult.Found(List.of(given, waiting)));
+        client.claims.add(new RewardsClient.ClaimResult.Claimed(given));
+        RewardHandler handler = new RewardHandler(client, helper.getLevel().getServer(), uuid -> player);
+
+        runTwice(helper, handler, player, () -> {
+            helper.assertTrue(told.contains("chat.arffornia.rewards.unsupported") && told.contains("chat.arffornia.rewards.partial"), "one given, one waiting, told " + told);
+            helper.assertTrue(!told.contains("chat.arffornia.rewards.all_claimed"), "not everything was claimed, told " + told);
+        });
+    }
+
+    @GameTest(template = "platform", timeoutTicks = 100)
     public static void luckyBoxIsRolledAndCheckedBeforeItIsClaimed(GameTestHelper helper) {
         ServerPlayer player = player(helper);
         fill(player, 36);
@@ -329,6 +426,22 @@ public final class RewardHandlerGameTests {
         handler.onPlayerJoined(player).whenComplete((ignored, error) -> helper.getLevel().getServer().execute(() -> {
             helper.assertTrue(client.claimKeys.isEmpty(), "not claimed");
             helper.assertTrue(nothingDropped(helper, player), "nothing dropped");
+            helper.succeed();
+        }));
+    }
+
+    /** The tip shows once: it waits for a click on the command that can work. */
+    @GameTest(template = "platform", timeoutTicks = 100)
+    public static void aFullInventoryKeepsTheRewardsTipForLater(GameTestHelper helper) {
+        ServerPlayer player = player(helper);
+        fill(player, 36);
+        ScriptedClient client = new ScriptedClient();
+        client.pending.add(new RewardsClient.PendingResult.Found(List.of(diamonds(GameTestIds.next(), 1))));
+        RewardHandler handler = new RewardHandler(client, helper.getLevel().getServer(), uuid -> player);
+
+        handler.onPlayerJoined(player).whenComplete((ignored, error) -> helper.getLevel().getServer().execute(() -> {
+            helper.assertTrue(error == null, "join flow failed: " + error);
+            helper.assertTrue(!player.getData(ModAttachments.TUTORIALS).tipSeen("arffornia:field_guide/rewards"), "no tip while there is no room");
             helper.succeed();
         }));
     }

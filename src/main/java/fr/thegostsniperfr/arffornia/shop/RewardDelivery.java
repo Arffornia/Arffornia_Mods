@@ -30,6 +30,7 @@ import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
 import java.util.concurrent.CompletableFuture;
+import java.util.stream.Stream;
 
 /** Maps each reward type to a fixed server-side action. Must run on the server thread. */
 public final class RewardDelivery {
@@ -142,17 +143,21 @@ public final class RewardDelivery {
 
     /**
      * Gives a reward decided on this server, such as a tutorial's; a website reward goes through {@link RewardHandler}.
-     * What does not fit goes to the {@link LootStash}, never to the ground.
+     * What does not fit, or would be thrown away with a borrowed inventory, goes to the {@link LootStash}, never to the ground.
      */
     public void deliver(ServerPlayer player, PendingReward reward, Prepared prepared) {
-        List<ItemStack> leftovers = InventoryRoom.give(player.getInventory(), prepared.stacks());
-        if (!leftovers.isEmpty()) {
+        boolean isKept = LootStash.keepsWhatTheyAreGiven(player);
+        List<ItemStack> leftovers = isKept ? InventoryRoom.give(player.getInventory(), prepared.stacks()) : prepared.stacks();
+        if (!isKept && !leftovers.isEmpty()) {
+            LootStash.add(player, leftovers);
+            Arffornia.LOGGER.info("Reward {} for {}: {} wait in the stash until their own inventory is back", reward.id(), player.getName().getString(), leftovers);
+        } else if (!leftovers.isEmpty()) {
             LootStash.add(player, leftovers);
             Arffornia.LOGGER.warn("Reward {} for {}: {} did not fit and wait in the stash", reward.id(), player.getName().getString(), leftovers);
             player.sendSystemMessage(Component.translatable("chat.arffornia.rewards.stashed", InventoryRoom.slotsFor(leftovers),
                     Arffornia.CLAIM_REWARD_COMMAND.copy().withStyle(ChatFormatting.GOLD)).withStyle(ChatFormatting.YELLOW));
         }
-        grantPermissions(player.getUUID(), prepared).exceptionally(error -> {
+        grantPermissions(player.getUUID(), prepared).thenRunAsync(() -> tellGranted(player, reward, prepared), server).exceptionally(error -> {
             Arffornia.LOGGER.error("Reward {} for {}: a rank or permission was not granted", reward.id(), player.getUUID(), error);
             return null;
         });
@@ -166,6 +171,17 @@ public final class RewardDelivery {
             case RewardEntry.Rank rank -> permissions.addGroup(player, rank.group());
             default -> CompletableFuture.failedFuture(new IllegalStateException("not a rank or permission: " + action));
         }).toArray(CompletableFuture[]::new));
+    }
+
+    /** Items show in the inventory; a rank or a permission is only seen if the chat names it. */
+    void tellGranted(ServerPlayer player, PendingReward reward, Prepared prepared) {
+        String label = ShopLabel.resolve(reward.label(), player.clientInformation().language());
+        Stream<Component> ranks = prepared.actions().stream().filter(RewardEntry.Rank.class::isInstance).map(RewardEntry.Rank.class::cast)
+                .map(rank -> Component.translatable("chat.arffornia.rewards.rank", permissions.groupName(rank.group())));
+        Stream<Component> granted = prepared.actions().stream().filter(RewardEntry.Permission.class::isInstance).map(RewardEntry.Permission.class::cast)
+                .filter(RewardEntry.Permission::value).map(permission -> label.isEmpty() ? permission.node() : label).distinct()
+                .map(name -> Component.translatable("chat.arffornia.rewards.permission", name));
+        Stream.concat(ranks, granted).forEach(line -> player.sendSystemMessage(line.copy().withStyle(ChatFormatting.GREEN)));
     }
 
     public void logDelivered(ServerPlayer player, PendingReward reward, Prepared prepared) {

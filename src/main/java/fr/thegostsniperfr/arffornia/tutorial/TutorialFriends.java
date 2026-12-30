@@ -94,11 +94,34 @@ public final class TutorialFriends {
             TutorialUi.notice(friend, ServerLang.translatable("gui.arffornia.tutorial.friend.failed"));
             return false;
         }
-        REQUESTS.offerTeleport(asker.get().getUUID(), friend.getUUID(), System.currentTimeMillis());
         TutorialUi.notice(friend, ServerLang.translatable("gui.arffornia.tutorial.friend.joined", asker.get().getName()));
-        TutorialUi.sendTo(asker.get(), new ClientboundTutorialCardPacket(Card.TELEPORT, friend.getStringUUID(), friend.getName(), 0,
-                (int) (FriendRequests.TELEPORT_MILLIS / 1000)));
+        offerTeleport(asker.get(), friend);
         return true;
+    }
+
+    /** Now, or when both are out of their tutorials: a room takes no visitor. */
+    private static void offerTeleport(ServerPlayer asker, ServerPlayer friend) {
+        if (TutorialDimension.isIn(friend) || TutorialDimension.isIn(asker)) {
+            REQUESTS.offerTeleportLater(asker.getUUID(), friend.getUUID());
+            TutorialUi.notice(asker, ServerLang.translatable("gui.arffornia.tutorial.friend.in_tutorial", friend.getName()));
+            return;
+        }
+        REQUESTS.offerTeleport(asker.getUUID(), friend.getUUID(), System.currentTimeMillis());
+        TutorialUi.sendTo(asker, new ClientboundTutorialCardPacket(Card.TELEPORT, friend.getStringUUID(), friend.getName(), 0,
+                (int) (FriendRequests.TELEPORT_MILLIS / 1000)));
+    }
+
+    /** {@code player} is home from a tutorial: the teleports that waited for it are offered. */
+    static void cameHome(ServerPlayer player) {
+        REQUESTS.waitingFor(player.getUUID()).forEach((askerId, friendId) -> {
+            ServerPlayer asker = askerId.equals(player.getUUID()) ? player : player.server.getPlayerList().getPlayer(askerId);
+            ServerPlayer friend = friendId.equals(player.getUUID()) ? player : player.server.getPlayerList().getPlayer(friendId);
+            if (asker == null || friend == null || !FTBTeamsJoin.together(asker, friend)) {
+                REQUESTS.forgetWaiting(askerId);
+            } else if (!TutorialDimension.isIn(asker) && !TutorialDimension.isIn(friend)) {
+                offerTeleport(asker, friend);
+            }
+        });
     }
 
     /** The one teleport to the friend, offered after they accepted; false when it was used or too old, or the two are no longer a team. */
@@ -114,7 +137,7 @@ public final class TutorialFriends {
         }
         ServerPlayer target = friend.get();
         if (TutorialDimension.isIn(target) || TutorialDimension.isIn(player)) {
-            TutorialUi.notice(player, ServerLang.translatable("gui.arffornia.tutorial.friend.in_tutorial", target.getName()));
+            offerTeleport(player, target);
             return false;
         }
         player.teleportTo(target.serverLevel(), target.getX(), target.getY(), target.getZ(), target.getYRot(), player.getXRot());

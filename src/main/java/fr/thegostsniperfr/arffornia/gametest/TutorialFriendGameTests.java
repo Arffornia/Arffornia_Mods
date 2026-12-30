@@ -28,7 +28,7 @@ public final class TutorialFriendGameTests {
     }
 
     /** FTB Teams knows players from their login; fake players never log in. */
-    private static FakePlayer known(GameTestHelper helper, String name, BlockPos at) {
+    static FakePlayer known(GameTestHelper helper, String name, BlockPos at) {
         FakePlayer player = TutorialEngineGameTests.player(helper, name);
         BlockPos pos = helper.absolutePos(at);
         player.moveTo(pos.getX() + 0.5, pos.getY(), pos.getZ() + 0.5);

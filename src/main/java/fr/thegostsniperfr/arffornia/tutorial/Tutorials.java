@@ -507,10 +507,15 @@ public final class Tutorials {
         TutorialActions.run(step.onEnter(), session, members);
         TutorialRoute.show(session, members, server);
         members.forEach(member -> HOOKS.forEach(h -> h.stepEntered(session, member, step)));
-        if (!step.skipIf().isEmpty() && session.stepIndex() == index && !session.ended()
-                && members.stream().anyMatch(member -> Conditions.all(step.skipIf(), session.def().key(), context(member)))) {
+        if (session.stepIndex() == index && !session.ended() && isAlreadyDone(session, server, true)) {
             completeStep(session, false, server);
         }
+    }
+
+    private static boolean isAlreadyDone(TutorialSession session, MinecraftServer server, boolean countsHeldItems) {
+        TutorialStep step = session.step();
+        return !step.skipIf().isEmpty()
+                && session.online(server).stream().anyMatch(member -> Conditions.all(step.skipIf(), session.def().key(), context(member, countsHeldItems)));
     }
 
     private static void completeStep(TutorialSession session, boolean skipped, MinecraftServer server) {
@@ -585,7 +590,7 @@ public final class Tutorials {
 
     /**
      * A trigger for a player: completes the current step of their session when it matches, and shows the tips it
-     * fires. {@code fromClient} marks a client report: it may only complete a step waiting on a client trigger.
+     * fires. {@code fromClient} marks a client report: it may only complete a step, or show a tip, waiting on a client trigger.
      */
     public static void onTrigger(ServerPlayer player, TriggerEvent event, boolean fromClient) {
         TutorialFormat.Trigger type = TutorialFormat.TRIGGERS.get(event.trigger());
@@ -605,7 +610,7 @@ public final class Tutorials {
                 }
             }
         }
-        if (!fromClient && spaces.allowsTips(player)) {
+        if (spaces.allowsTips(player)) {
             tips(player, event);
         }
     }
@@ -648,6 +653,12 @@ public final class Tutorials {
         }
         for (TutorialSession session : sessions()) {
             if (session.ended()) {
+                continue;
+            }
+            // In the world a teammate can do the step, and what they did fires no trigger for this player.
+            // Held items do not count: they come from a chest or a friend, not from the step.
+            if (session.plot() == null && isAlreadyDone(session, server, false)) {
+                completeStep(session, false, server);
                 continue;
             }
             TutorialRoute.follow(session, server);
@@ -708,6 +719,10 @@ public final class Tutorials {
 
     /** What the conditions of a tutorial or a path quest can ask about a player. */
     public static Conditions.Context context(ServerPlayer player) {
+        return context(player, true);
+    }
+
+    private static Conditions.Context context(ServerPlayer player, boolean countsHeldItems) {
         return new Conditions.Context() {
             @Override
             public long dayTime() {
@@ -760,7 +775,7 @@ public final class Tutorials {
 
             @Override
             public int itemCount(String item) {
-                return HeldItems.count(player, stack -> {
+                return !countsHeldItems ? 0 : HeldItems.count(player, stack -> {
                     String id = BuiltInRegistries.ITEM.getKey(stack.getItem()).toString();
                     return item.startsWith("#") ? TAGS.contains("item", id, item.substring(1)) : id.equals(item);
                 });

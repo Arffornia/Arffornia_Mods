@@ -59,6 +59,8 @@ public final class HelpIndex {
             new Topic("grave", Show.GUIDE, PACK_BASICS),
             new Topic("chat", Show.WORLD, TEAM_CHAT),
             new Topic("slow", Show.GUIDE, PACK_BASICS),
+            new Topic("size", Show.GUIDE, PACK_BASICS),
+            new Topic("rewards", Show.GUIDE, PACK_BASICS),
             new Topic("sound", Show.WORLD, SOUND),
             new Topic("home", Show.GUIDE, "getting-started/home.md"),
             new Topic("ores", Show.GUIDE, "getting-started/new-ores.md"),
@@ -77,7 +79,9 @@ public final class HelpIndex {
             "claim", "tutorial.arffornia.field_guide.claim.text",
             "map", "tutorial.arffornia.field_guide.map.text",
             "grave", "tutorial.arffornia.field_guide.grave.text",
-            "home", "gui.arffornia.howto.home.how");
+            "home", "gui.arffornia.howto.home.how",
+            "size", "gui.arffornia.howto.size.how",
+            "rewards", "gui.arffornia.howto.rewards.how");
 
     private HelpIndex() {
     }

@@ -42,7 +42,7 @@ public final class ElevatorClearance {
     public record Move(Entity entity, @Nullable Vec3 to) {
     }
 
-    /** The moves to make before raising; {@code stuck} is someone in the way with nowhere to go, then nothing moves. */
+    /** The moves to make before raising; {@code stuck} is someone in the way with nowhere to go, then a phase waits. */
     public record Plan(List<Move> moves, @Nullable Entity stuck) {
         public boolean possible() {
             return stuck == null;
@@ -56,14 +56,16 @@ public final class ElevatorClearance {
         BoundingBox site = ElevatorLayout.footprint(controller, facing, siteLevel);
         AABB footprint = AABB.of(site);
         List<Move> moves = new ArrayList<>();
+        Entity stuck = null;
         for (Entity entity : inTheWay(level, controller, facing, cells)) {
             Vec3 spot = nearestSpot(level, site, footprint, entity);
             if (spot == null && !(entity instanceof WaterAnimal fish && !kept(fish))) {
-                return new Plan(List.of(), entity);
+                stuck = stuck == null ? entity : stuck;
+                continue;
             }
             moves.add(new Move(entity, spot));
         }
-        return new Plan(moves, null);
+        return new Plan(moves, stuck);
     }
 
     /** Moves them; returns the players among them, who are to be told. */

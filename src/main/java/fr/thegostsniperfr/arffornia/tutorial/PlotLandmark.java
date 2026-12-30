@@ -49,10 +49,18 @@ final class PlotLandmark {
         return leaves;
     }
 
-    private static void islet(ServerLevel level, BlockPos controller) {
+    /** The walking level of the islet, a square around the site. */
+    static BoundingBox isletBox(BlockPos controller) {
         BoundingBox site = ElevatorLayout.footprint(controller, Direction.SOUTH, 0);
         BlockPos centre = new BlockPos((site.minX() + site.maxX()) / 2, controller.getY(), (site.minZ() + site.maxZ()) / 2);
         int half = Math.max(site.getXSpan(), site.getZSpan()) / 2 + ISLET_EDGE;
+        return BoundingBox.fromCorners(centre.offset(-half, 0, -half), centre.offset(half, 0, half));
+    }
+
+    private static void islet(ServerLevel level, BlockPos controller) {
+        BoundingBox box = isletBox(controller);
+        BlockPos centre = box.getCenter();
+        int half = box.getXSpan() / 2;
         for (int layer = 1; layer <= ISLET_DEPTH; layer++) {
             int reach = half - 2 * (layer - 1);
             Block block = layer == 1 ? Blocks.POLISHED_DEEPSLATE : Blocks.DEEPSLATE;

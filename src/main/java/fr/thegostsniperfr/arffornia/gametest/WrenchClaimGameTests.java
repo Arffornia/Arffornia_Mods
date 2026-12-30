@@ -22,6 +22,7 @@ import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.resources.ResourceLocation;
+import net.minecraft.server.level.TicketType;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.ChunkPos;
@@ -49,6 +50,7 @@ import java.util.function.BiConsumer;
 @GameTestHolder(Arffornia.MODID)
 @PrefixGameTestTemplate(false)
 public final class WrenchClaimGameTests {
+    private static final TicketType<ChunkPos> BORDER_TICKET = TicketType.create("arffornia_border_test", Comparator.comparingLong(ChunkPos::toLong), 600);
     private static final BlockPos MACHINE = new BlockPos(2, 2, 2);
 
     private WrenchClaimGameTests() {
@@ -224,6 +226,20 @@ public final class WrenchClaimGameTests {
     private static BlockPos farthest() {
         return ElevatorLayout.cells(ElevatorPhases.FOUNDATION).stream().filter(ElevatorLayout.Cell::isPart).map(ElevatorLayout.Cell::local)
                 .max(Comparator.comparingInt(BlockPos::getZ)).orElseThrow();
+    }
+
+    /** The first block of the chunk east of the platform, above it, with the chunks around it loaded for the length of a test. */
+    static BlockPos border(GameTestHelper helper) {
+        BlockPos platform = helper.absolutePos(new BlockPos(2, 4, 2));
+        return border(helper, new BlockPos(platform.getX() + 16, platform.getY(), platform.getZ()));
+    }
+
+    /** The same for the chunk of {@code at}. */
+    static BlockPos border(GameTestHelper helper, BlockPos at) {
+        ChunkPos chunk = new ChunkPos(at);
+        helper.getLevel().getChunkSource().addRegionTicket(BORDER_TICKET, chunk, 3, chunk);
+        ChunkPos.rangeClosed(chunk, 1).forEach(near -> helper.getLevel().getChunk(near.x, near.z));
+        return new BlockPos(chunk.getMinBlockX(), at.getY(), at.getZ());
     }
 
     record Claim(FakePlayer owner, Team team, ChunkTeamData data, ChunkDimPos chunk, CommandSourceStack source) {

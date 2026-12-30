@@ -1,0 +1,17 @@
+{
+  "required": true,
+  "minVersion": "0.8",
+  "package": "fr.thegostsniperfr.arffornia.mixin.compat.arsnouveau",
+  "compatibilityLevel": "JAVA_21",
+  "mixins": [
+    "EnchantedFallingBlockMixin",
+    "FeaturePlacementRitualMixin",
+    "RitualAwakeningMixin",
+    "RitualBlocksMixin",
+    "RitualOvergrowthMixin",
+    "SourcelinkMixin"
+  ],
+  "injectors": {
+    "defaultRequire": 1
+  }
+}

@@ -8,7 +8,6 @@ import com.simibubi.create.content.contraptions.gantry.GantryContraption;
 import com.simibubi.create.content.contraptions.mounted.MountedContraption;
 import com.simibubi.create.content.contraptions.piston.PistonContraption;
 import com.simibubi.create.content.contraptions.pulley.PulleyContraption;
-import com.simibubi.create.content.trains.entity.CarriageContraption;
 import fr.thegostsniperfr.arffornia.compat.create.MachineOrigin;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.GlobalPos;
@@ -20,7 +19,7 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
 /** Every kind of contraption is assembled from the position of its machine: remembered for the claim rule. */
 @Mixin({BearingContraption.class, ClockworkContraption.class, StabilizedContraption.class, ElevatorContraption.class, GantryContraption.class,
-        MountedContraption.class, PistonContraption.class, PulleyContraption.class, CarriageContraption.class})
+        MountedContraption.class, PistonContraption.class, PulleyContraption.class})
 abstract class ContraptionAssemblyMixin {
     @Inject(method = "assemble", at = @At("HEAD"))
     private void arffornia$rememberOrigin(Level level, BlockPos machine, CallbackInfoReturnable<Boolean> cir) {

@@ -6,11 +6,14 @@ import dev.ftb.mods.ftbchunks.api.ClaimedChunk;
 import dev.ftb.mods.ftbchunks.api.FTBChunksAPI;
 import dev.ftb.mods.ftbchunks.api.FTBChunksProperties;
 import dev.ftb.mods.ftbchunks.api.FTBChunksTags;
+import dev.ftb.mods.ftbchunks.api.Protection;
 import dev.ftb.mods.ftblibrary.math.ChunkDimPos;
 import dev.ftb.mods.ftbteams.api.property.PrivacyMode;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.GlobalPos;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.InteractionHand;
 import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.Level;
 import net.neoforged.fml.ModList;
@@ -52,6 +55,11 @@ public final class MachineClaims {
         return !CLAIMS_LOADED || !(level instanceof ServerLevel server) || ClaimCheck.mayReach(server, machine, owner, from, to);
     }
 
+    /** Whether the player may change blocks in every chunk of the box, for what a player does from afar. */
+    public static boolean mayEdit(ServerPlayer player, BlockPos from, BlockPos to) {
+        return !CLAIMS_LOADED || ClaimCheck.mayEdit(player, from, to);
+    }
+
     /** Whether no claim within {@code radius} blocks refuses explosions. */
     public static boolean mayExplode(Level level, BlockPos center, int radius) {
         return !CLAIMS_LOADED || !(level instanceof ServerLevel server)
@@ -85,6 +93,12 @@ public final class MachineClaims {
             return allClaims(level, from, to, claim -> claim.getTeam().getId().equals(sourceTeam)
                     || claim.getTeam().getProperty(FTBChunksProperties.BLOCK_EDIT_MODE) == PrivacyMode.PUBLIC
                     || owner != null && mayEdit(claim, owner));
+        }
+
+        /** The bucket's protection reads the "edit blocks" setting alone, without the exceptions made for some blocks. */
+        static boolean mayEdit(ServerPlayer player, BlockPos from, BlockPos to) {
+            return !FTBChunksAPI.api().isManagerLoaded() || ChunkPos.rangeClosed(new ChunkPos(from), new ChunkPos(to)).noneMatch(chunk ->
+                    FTBChunksAPI.api().getManager().shouldPreventInteraction(player, InteractionHand.MAIN_HAND, chunk.getWorldPosition(), Protection.EDIT_FLUID, null));
         }
 
         private static boolean mayEdit(ChunkTeamData claim, UUID player) {

@@ -1,0 +1,100 @@
+package fr.thegostsniperfr.arffornia.gametest;
+
+import com.simibubi.create.content.fluids.OpenEndedPipe;
+import fr.thegostsniperfr.arffornia.Arffornia;
+import fr.thegostsniperfr.arffornia.gametest.WrenchClaimGameTests.Claim;
+import net.createmod.catnip.math.BlockFace;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.gametest.framework.GameTest;
+import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.CropBlock;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.material.Fluids;
+import net.neoforged.neoforge.fluids.FluidStack;
+import net.neoforged.neoforge.fluids.capability.IFluidHandler;
+import net.neoforged.neoforge.gametest.GameTestHolder;
+import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
+
+/** Open pipes and rituals follow the claim rule for machines. */
+@GameTestHolder(Arffornia.MODID)
+@PrefixGameTestTemplate(false)
+public final class FluidAndRitualClaimGameTests {
+    private FluidAndRitualClaimGameTests() {
+    }
+
+    @GameTest(template = "platform", batch = "open_pipe_claim")
+    public static void anOpenPipePoursOnItsOwnLandButNotIntoAnotherTeamsClaim(GameTestHelper helper) {
+        BlockPos border = WrenchClaimGameTests.border(helper);
+        Claim claim = Claim.of(helper, "pipe_neighbour", border);
+        try {
+            helper.assertFalse(pours(helper, border.west(), Direction.EAST), "poured into the claim");
+            helper.assertTrue(pours(helper, border, Direction.EAST), "a pipe inside the claim pours there");
+            helper.assertTrue(pours(helper, border.west(4), Direction.EAST), "a pipe on free land pours there");
+        } finally {
+            claim.release();
+        }
+        helper.succeed();
+    }
+
+    @GameTest(template = "platform", batch = "ritual_claim", timeoutTicks = 400)
+    public static void aHarvestRitualLeavesTheCropsOfAnotherTeamsClaim(GameTestHelper helper) {
+        ServerLevel level = helper.getLevel();
+        BlockPos border = WrenchClaimGameTests.border(helper);
+        BlockPos brazier = border.west(3);
+        BlockPos free = border.west(6);
+        ripeWheat(level, border);
+        ripeWheat(level, free);
+        level.setBlockAndUpdate(brazier.north(), arsBlock("creative_source_jar"));
+        level.setBlockAndUpdate(brazier, arsBlock("ritual_brazier"));
+        CompoundTag context = new CompoundTag();
+        context.putBoolean("started", true);
+        CompoundTag ritual = new CompoundTag();
+        ritual.putString("ritualID", "ars_nouveau:ritual_harvest");
+        ritual.put("context", context);
+        Claim claim = Claim.of(helper, "ritual_neighbour", border);
+        level.getBlockEntity(brazier).loadWithComponents(ritual, level.registryAccess());
+
+        helper.startSequence()
+                .thenWaitUntil(() -> helper.assertTrue(age(level, free) < CropBlock.MAX_AGE, "the wheat on free land is harvested"))
+                .thenExecute(() -> {
+                    claim.release();
+                    level.removeBlock(brazier, false);
+                    level.removeBlock(brazier.north(), false);
+                    helper.assertTrue(age(level, border) == CropBlock.MAX_AGE, "the wheat in the claim still stands ripe");
+                })
+                .thenSucceed();
+    }
+
+    private static boolean pours(GameTestHelper helper, BlockPos pipe, Direction towards) {
+        ServerLevel level = helper.getLevel();
+        BlockPos open = pipe.relative(towards);
+        level.removeBlock(open, false);
+        OpenEndedPipe end = new OpenEndedPipe(new BlockFace(pipe, towards));
+        end.manageSource(level, null);
+        while (end.provideHandler().getCapability().fill(new FluidStack(Fluids.WATER, 1000), IFluidHandler.FluidAction.SIMULATE) > 0) {
+            end.provideHandler().getCapability().fill(new FluidStack(Fluids.WATER, 1000), IFluidHandler.FluidAction.EXECUTE);
+        }
+        boolean poured = level.getFluidState(open).isSource();
+        level.removeBlock(open, false);
+        return poured;
+    }
+
+    private static BlockState arsBlock(String name) {
+        return BuiltInRegistries.BLOCK.get(ResourceLocation.fromNamespaceAndPath("ars_nouveau", name)).defaultBlockState();
+    }
+
+    private static void ripeWheat(ServerLevel level, BlockPos pos) {
+        level.setBlockAndUpdate(pos.below(), Blocks.FARMLAND.defaultBlockState());
+        level.setBlock(pos, Blocks.WHEAT.defaultBlockState().setValue(CropBlock.AGE, CropBlock.MAX_AGE), 2);
+    }
+
+    private static int age(ServerLevel level, BlockPos pos) {
+        return level.getBlockState(pos).getOptionalValue(CropBlock.AGE).orElse(0);
+    }
+}

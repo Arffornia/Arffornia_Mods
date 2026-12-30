@@ -1,13 +1,17 @@
 package fr.thegostsniperfr.arffornia.mixin.compat.create;
 
 import com.llamalad7.mixinextras.injector.ModifyReturnValue;
+import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
+import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
 import com.simibubi.create.content.kinetics.belt.BeltBlock;
 import com.simibubi.create.content.kinetics.belt.BeltBlockEntity;
 import com.simibubi.create.content.kinetics.belt.BeltPart;
+import com.simibubi.create.content.schematics.SchematicPrinter;
 import com.simibubi.create.content.schematics.cannon.SchematicannonBlockEntity;
 import fr.thegostsniperfr.arffornia.compat.ftbchunks.MachineClaims;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
+import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.BedBlock;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
@@ -24,6 +28,14 @@ abstract class SchematicannonMixin {
         BlockEntity cannon = (BlockEntity) (Object) this;
         return shouldPlace && MachineClaims.mayReach(cannon.getLevel(), cannon.getBlockPos(), pos)
                 && MachineClaims.mayReach(cannon.getLevel(), cannon.getBlockPos(), arffornia$farEnd(pos, state, blockEntity));
+    }
+
+    /** Entities are launched without going through {@code shouldPlace}. */
+    @WrapOperation(method = "tickPrinter", at = @At(value = "INVOKE",
+            target = "Lcom/simibubi/create/content/schematics/SchematicPrinter;shouldPlaceCurrent(Lnet/minecraft/world/level/Level;Lcom/simibubi/create/content/schematics/SchematicPrinter$PlacementPredicate;)Z"))
+    private boolean arffornia$launchesOutsideClaims(SchematicPrinter printer, Level level, SchematicPrinter.PlacementPredicate predicate, Operation<Boolean> original) {
+        return original.call(printer, level, predicate)
+                && MachineClaims.mayReach(level, ((BlockEntity) (Object) this).getBlockPos(), printer.getCurrentTarget());
     }
 
     /** Belts and beds are placed whole, from their first block. */

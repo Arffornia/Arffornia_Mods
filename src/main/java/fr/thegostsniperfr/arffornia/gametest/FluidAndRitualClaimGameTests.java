@@ -1,6 +1,8 @@
 package fr.thegostsniperfr.arffornia.gametest;
 
 import com.hollingsworth.arsnouveau.common.block.tile.RitualBrazierTile;
+import com.hollingsworth.arsnouveau.common.entity.AmethystGolem;
+import com.hollingsworth.arsnouveau.common.entity.goal.amethyst_golem.HarvestClusterGoal;
 import com.simibubi.create.content.fluids.OpenEndedPipe;
 import fr.thegostsniperfr.arffornia.Arffornia;
 import fr.thegostsniperfr.arffornia.gametest.WrenchClaimGameTests.Claim;
@@ -12,17 +14,23 @@ import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.entity.item.ItemEntity;
+import net.minecraft.world.item.Items;
 import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.CropBlock;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.material.Fluids;
+import net.minecraft.world.phys.AABB;
+import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.fluids.FluidStack;
 import net.neoforged.neoforge.fluids.capability.IFluidHandler;
 import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 
-/** Open pipes and rituals follow the claim rule for machines. */
+import java.util.List;
+
+/** Open pipes, rituals and golems follow the claim rule for machines. */
 @GameTestHolder(Arffornia.MODID)
 @PrefixGameTestTemplate(false)
 public final class FluidAndRitualClaimGameTests {
@@ -95,6 +103,27 @@ public final class FluidAndRitualClaimGameTests {
                 .thenSucceed();
     }
 
+    @GameTest(template = "platform", batch = "golem_claim", timeoutTicks = 3000)
+    public static void anAmethystGolemHarvestsOnItsOwnLandButNotInAnotherTeamsClaim(GameTestHelper helper) {
+        ServerLevel level = helper.getLevel();
+        BlockPos border = WrenchClaimGameTests.border(helper);
+        BlockPos inside = border.offset(4, 0, 0);
+        BlockPos outside = border.west(3);
+        WrenchClaimGameTests.onceLoaded(helper, border, () -> {
+            Claim claim = Claim.of(helper, "golem_owner", border);
+            try {
+                String own = ArsGolem.harvest(level, inside, inside);
+                String foreign = ArsGolem.harvest(level, outside, border);
+                String free = ArsGolem.harvest(level, outside, outside);
+                helper.assertTrue(own.equals("cluster taken, shards dropped"), "at home in the claim: " + own);
+                helper.assertTrue(foreign.equals("cluster left, nothing dropped"), "from outside the claim: " + foreign);
+                helper.assertTrue(free.equals("cluster taken, shards dropped"), "on free land: " + free);
+            } finally {
+                claim.release();
+            }
+        }).thenSucceed();
+    }
+
     private static void light(ServerLevel level, BlockPos brazier, String ritual) {
         level.setBlockAndUpdate(brazier.north(), arsBlock("creative_source_jar"));
         level.setBlockAndUpdate(brazier, arsBlock("ritual_brazier"));
@@ -137,6 +166,27 @@ public final class FluidAndRitualClaimGameTests {
             RitualBrazierTile tile = (RitualBrazierTile) level.getBlockEntity(brazier);
             tile.setRitual(ritual);
             tile.startRitual(null);
+        }
+    }
+
+    /** Apart, as {@link CreatePipe}, for runs without Ars Nouveau. */
+    private static final class ArsGolem {
+        static String harvest(ServerLevel level, BlockPos home, BlockPos budding) {
+            BlockPos cluster = budding.above();
+            AABB around = new AABB(cluster).inflate(3);
+            level.setBlockAndUpdate(budding, Blocks.BUDDING_AMETHYST.defaultBlockState());
+            level.setBlockAndUpdate(cluster, Blocks.AMETHYST_CLUSTER.defaultBlockState());
+            AmethystGolem golem = (AmethystGolem) BuiltInRegistries.ENTITY_TYPE.get(ResourceLocation.fromNamespaceAndPath("ars_nouveau", "amethyst_golem")).create(level);
+            golem.setPos(Vec3.atCenterOf(home));
+            golem.setHome(home);
+            new HarvestClusterGoal(golem, () -> true).harvest(budding);
+
+            List<ItemEntity> shards = level.getEntitiesOfClass(ItemEntity.class, around, item -> item.getItem().is(Items.AMETHYST_SHARD));
+            String result = (level.getBlockState(cluster).isAir() ? "cluster taken, " : "cluster left, ") + (shards.isEmpty() ? "nothing dropped" : "shards dropped");
+            shards.forEach(ItemEntity::discard);
+            level.removeBlock(cluster, false);
+            level.removeBlock(budding, false);
+            return result;
         }
     }
 }

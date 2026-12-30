@@ -32,7 +32,7 @@ import java.util.Set;
 public class SmelterBlock extends MultiblockMasterBlock {
     public static final MapCodec<SmelterBlock> CODEC = simpleCodec(SmelterBlock::new);
     public static final BooleanProperty LIT = BlockStateProperties.LIT;
-    private static final int PUFF_TICKS = 3;
+    private static final int PUFF_TICKS = 2;
     public static final double PUFF_SPEED = 0.085;
     private static final VoxelShape HEARTH = Block.box(0, 0, 0, 16, 3, 16);
 
@@ -81,8 +81,8 @@ public class SmelterBlock extends MultiblockMasterBlock {
 
     private static void puff(Level level, Vec3 chimney) {
         RandomSource random = level.getRandom();
-        level.addAlwaysVisibleParticle(ModParticles.SMELTER_SMOKE.get(), true, chimney.x + random.nextGaussian() * 0.04, chimney.y,
-                chimney.z + random.nextGaussian() * 0.04, 0.0, PUFF_SPEED + random.nextDouble() * 0.015, 0.0);
+        level.addAlwaysVisibleParticle(ModParticles.SMELTER_SMOKE.get(), true, chimney.x + random.nextGaussian() * 0.08, chimney.y - 0.15,
+                chimney.z + random.nextGaussian() * 0.08, 0.0, PUFF_SPEED + random.nextDouble() * 0.008, 0.0);
     }
 
     /** Sparks between the bars of the firebox while the fire burns. */

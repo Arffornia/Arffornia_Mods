@@ -158,7 +158,9 @@ public final class SmelterGameTests {
 
     /** A player whose active progression {@code id} the server knows, with these milestones completed. */
     private static FakePlayer playerOnProgression(GameTestHelper helper, int id, Integer... completed) {
+        // On the website too: another test may have every known progression read again.
         ProgressionBackends.fake().createProgression(id);
+        Set.of(completed).forEach(milestone -> ProgressionBackends.fake().completeMilestone(id, milestone));
         Progressions.store(helper.getLevel().getServer(), new ProgressionSnapshot(id, Set.of(completed), null, false));
         FakePlayer player = player(helper, id);
         player.setData(ModAttachments.ACTIVE_PROGRESSION, (long) id);
@@ -179,6 +181,7 @@ public final class SmelterGameTests {
 
     private static void unlock(GameTestHelper helper, long progressionId, int milestoneId) {
         MinecraftServer server = helper.getLevel().getServer();
+        ProgressionBackends.fake().completeMilestone(progressionId, milestoneId);
         ProgressionSnapshot current = Progressions.find(server, progressionId).orElseThrow();
         Set<Integer> completed = new HashSet<>(current.completedMilestones());
         completed.add(milestoneId);
@@ -634,6 +637,7 @@ public final class SmelterGameTests {
         int id = GameTestIds.next();
         registerRecipe(helper, id, ironRecipe(id, Items.RAW_GOLD));
         MultiblockMachineBlockEntity machine = formed(helper, id, id);
+        ProgressionBackends.fake().retire(id);
         Progressions.store(helper.getLevel().getServer(), new ProgressionSnapshot(id, Set.of(id), null, true));
         machine.items().setStackInSlot(0, new ItemStack(Items.RAW_GOLD, 4));
         machine.energy().receiveEnergy(10_000, false);

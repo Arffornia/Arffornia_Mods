@@ -1516,6 +1516,7 @@
   "sign.arffornia.site.part": "%1$s : %2$s / %3$s",
   "chat.arffornia.rocket.loading": "La grue charge votre fusée. Décollage dans %s s.",
   "chat.arffornia.rocket.away": "La fusée n'est pas encore prête. Encore %s s ; ton objectif attend sur le quai.",
+  "chat.arffornia.rocket.moved_off_pad": "Tu as été écarté : la fusée se repose sur son pas de tir",
   "hint.arffornia.far_launch.left": "%s lance sa fusée : regarde à gauche",
   "hint.arffornia.far_launch.right": "%s lance sa fusée : regarde à droite",
   "hint.arffornia.far_launch.behind": "%s lance sa fusée : regarde derrière toi",

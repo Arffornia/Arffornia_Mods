@@ -1516,6 +1516,7 @@
   "sign.arffornia.site.part": "%1$s: %2$s / %3$s",
   "chat.arffornia.rocket.loading": "The crane is loading your rocket. Lift-off in %s s.",
   "chat.arffornia.rocket.away": "The rocket is still out. It is ready again in %s s; your goal waits on the quay.",
+  "chat.arffornia.rocket.moved_off_pad": "You were moved aside: the rocket is back on its pad",
   "hint.arffornia.far_launch.left": "%s is launching a rocket: look left",
   "hint.arffornia.far_launch.right": "%s is launching a rocket: look right",
   "hint.arffornia.far_launch.behind": "%s is launching a rocket: look behind you",

@@ -75,7 +75,7 @@ public final class SpellClaims {
         if (event.resolveEffect == EffectColdSnap.INSTANCE) {
             return area + pierce;
         }
-        boolean isSideHit = event.rayTraceResult instanceof BlockHitResult hit && !hit.isInside() && hit.getDirection().getAxis().isHorizontal();
+        boolean isSideHit = event.rayTraceResult instanceof BlockHitResult hit && hit.getDirection().getAxis().isHorizontal();
         return (1 + area) / 2 + (isSideHit ? pierce : 0);
     }
 

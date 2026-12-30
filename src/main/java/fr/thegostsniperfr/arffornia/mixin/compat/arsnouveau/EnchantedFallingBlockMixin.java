@@ -7,6 +7,7 @@ import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
 import fr.thegostsniperfr.arffornia.compat.arsnouveau.SpellClaims;
 import net.minecraft.core.BlockPos;
 import net.minecraft.world.entity.projectile.Projectile;
+import net.minecraft.world.level.GameRules;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.state.BlockState;
 import org.spongepowered.asm.mixin.Mixin;
@@ -28,7 +29,7 @@ abstract class EnchantedFallingBlockMixin {
         if (SpellClaims.mayChange(level, ((Projectile) (Object) this).getOwner(), context, pos, pos)) {
             return original.call(level, pos, state, flags);
         }
-        if (!dropItem) {
+        if (!dropItem || !level.getGameRules().getBoolean(GameRules.RULE_DOENTITYDROPS)) {
             ((Projectile) (Object) this).discard();
         }
         return false;

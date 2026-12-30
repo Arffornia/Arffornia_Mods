@@ -3,11 +3,13 @@ package fr.thegostsniperfr.arffornia.gametest;
 import com.mojang.brigadier.exceptions.CommandSyntaxException;
 import com.simibubi.create.content.contraptions.AbstractContraptionEntity;
 import com.simibubi.create.content.contraptions.AssemblyException;
-import com.simibubi.create.content.contraptions.Contraption;
 import com.simibubi.create.content.contraptions.OrientedContraptionEntity;
 import com.simibubi.create.content.contraptions.glue.SuperGlueEntity;
 import com.simibubi.create.content.contraptions.mounted.CartAssemblerBlockEntity;
 import com.simibubi.create.content.contraptions.piston.PistonContraption;
+import com.simibubi.create.content.kinetics.deployer.DeployerBlockEntity;
+import com.simibubi.create.content.kinetics.mechanicalArm.ArmBlockEntity;
+import com.simibubi.create.content.logistics.packagePort.PackagePortBlockEntity;
 import com.simibubi.create.content.trains.station.StationBlockEntity;
 import fr.thegostsniperfr.arffornia.gametest.WrenchClaimGameTests.Claim;
 import net.minecraft.commands.arguments.blocks.BlockStateParser;
@@ -16,6 +18,7 @@ import net.minecraft.core.Direction;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.nbt.CompoundTag;
+import net.minecraft.nbt.ListTag;
 import net.minecraft.nbt.NbtUtils;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.Container;
@@ -35,8 +38,8 @@ import net.neoforged.neoforge.items.ItemHandlerHelper;
 import java.util.List;
 import java.util.Objects;
 import java.util.UUID;
+import java.util.concurrent.atomic.AtomicInteger;
 import java.util.function.Consumer;
-import java.util.stream.IntStream;
 import java.util.stream.Stream;
 
 /** What {@link ContraptionLandingGameTests} plays. Apart, because runs without Create read every test class. */
@@ -84,16 +87,15 @@ final class ContraptionLandingScenes {
             Claim claim = Claim.of(helper, "cart_visitor", border);
             ServerLevel level = helper.getLevel();
             try {
-                for (String holder : List.of("minecraft:chest", "create:brown_toolbox", "create:basin", "create:millstone")) {
+                for (String holder : List.of("minecraft:chest", "create:brown_toolbox", "create:basin", "create:millstone", "create:mechanical_crafter", "create:item_drain",
+                        "create:chute", "create:mechanical_saw", "create:deployer", "create:mechanical_arm", "create:stock_ticker", "create:white_postbox",
+                        "create:andesite_tunnel")) {
+                    AtomicInteger held = new AtomicInteger();
                     Minecart cart = cartWith(helper, border.west(4), BlockPos.ZERO, pos -> {
                         put(level, pos, holder);
-                        IItemHandler contents = level.getCapability(Capabilities.ItemHandler.BLOCK, pos, null);
-                        for (int stack = 0; stack < 2; stack++) {
-                            ItemHandlerHelper.insertItem(contents, new ItemStack(Items.WHEAT, 64), false);
-                        }
+                        held.set(fillWithWheat(level, pos));
                     });
                     AbstractContraptionEntity contraption = (AbstractContraptionEntity) cart.getFirstPassenger();
-                    int held = heldWheat(contraption.getContraption(), level);
                     BlockPos visited = border.east(3);
                     cart.setPos(visited.getBottomCenter());
                     cart.positionRider(contraption);
@@ -103,7 +105,7 @@ final class ContraptionLandingScenes {
                     AABB around = new AABB(visited).inflate(3);
                     int dropped = level.getEntitiesOfClass(ItemEntity.class, around, item -> item.getItem().is(Items.WHEAT)).stream().mapToInt(item -> item.getItem().getCount()).sum();
                     helper.assertTrue(level.getBlockState(visited.above()).isAir(), holder + " does not land in the claim");
-                    helper.assertTrue(held > 0 && dropped == held, holder + " held " + held + " wheat and dropped " + dropped);
+                    helper.assertTrue(held.get() > 0 != holder.endsWith("tunnel") && dropped == held.get(), holder + " held " + held + " wheat and dropped " + dropped);
                     level.getEntitiesOfClass(ItemEntity.class, around).forEach(ItemEntity::discard);
                     cart.discard();
                 }
@@ -238,17 +240,29 @@ final class ContraptionLandingScenes {
         return cart;
     }
 
-    private static int heldWheat(Contraption contraption, ServerLevel level) {
-        return Stream.concat(contraption.getStorage().getAllItemStorages().values().stream(), contraption.getBlocks().values().stream()
-                        .filter(block -> block.nbt() != null && !contraption.getStorage().getAllItemStorages().containsKey(block.pos()))
-                        .map(block -> level.getCapability(Capabilities.ItemHandler.BLOCK, BlockPos.ZERO, block.state(),
-                                BlockEntity.loadStatic(BlockPos.ZERO, block.state(), block.nbt(), level.registryAccess()), null))
-                        .filter(Objects::nonNull))
-                .mapToInt(ContraptionLandingScenes::wheatIn).sum();
-    }
-
-    private static int wheatIn(IItemHandler contents) {
-        return IntStream.range(0, contents.getSlots()).mapToObj(contents::getStackInSlot).filter(stack -> stack.is(Items.WHEAT)).mapToInt(ItemStack::getCount).sum();
+    /** How much the block took. The deployer and the arm take nothing from outside before their first tick. */
+    private static int fillWithWheat(ServerLevel level, BlockPos pos) {
+        BlockEntity machine = level.getBlockEntity(pos);
+        if (machine instanceof DeployerBlockEntity || machine instanceof ArmBlockEntity) {
+            CompoundTag wheat = (CompoundTag) new ItemStack(Items.WHEAT, 5).save(level.registryAccess());
+            wheat.putByte("Slot", (byte) 0);
+            ListTag inventory = new ListTag();
+            inventory.add(wheat);
+            CompoundTag data = machine.saveWithoutMetadata(level.registryAccess());
+            data.put(machine instanceof ArmBlockEntity ? "HeldItem" : "Inventory", machine instanceof ArmBlockEntity ? wheat : inventory);
+            machine.loadWithComponents(data, level.registryAccess());
+            return 5;
+        }
+        if (machine instanceof PackagePortBlockEntity port) {
+            port.inventory.setStackInSlot(0, new ItemStack(Items.WHEAT, 5));
+            return 5;
+        }
+        IItemHandler contents = Stream.of((Direction) null, Direction.NORTH).map(side -> level.getCapability(Capabilities.ItemHandler.BLOCK, pos, side)).filter(Objects::nonNull).findFirst().orElse(null);
+        int taken = 0;
+        for (int stack = 0; contents != null && stack < 2; stack++) {
+            taken += 64 - ItemHandlerHelper.insertItem(contents, new ItemStack(Items.WHEAT, 64), false).getCount();
+        }
+        return taken;
     }
 
     private static void takeApart(GameTestHelper helper, Minecart cart, BlockPos assembler) {

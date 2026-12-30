@@ -2,6 +2,8 @@ package fr.thegostsniperfr.arffornia.client.particle;
 
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import net.minecraft.client.Camera;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.ParticleStatus;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.client.particle.Particle;
 import net.minecraft.client.particle.ParticleProvider;
@@ -23,6 +25,7 @@ public class KilnSmokeParticle extends TextureSheetParticle {
     /** A puff this close to the eye, past its own size, is not drawn, and is whole a little farther: nobody loses sight in the smoke. */
     private static final float HIDDEN_BLOCKS = 1f;
     private static final float WHOLE_BLOCKS = 3f;
+    private static final double FARTHEST_BLOCKS = 96;
 
     /**
      * How a chimney smokes, sizes in blocks and times in ticks.
@@ -129,8 +132,17 @@ public class KilnSmokeParticle extends TextureSheetParticle {
             return new Provider(sprites, Column.SMELTER);
         }
 
+        /** The smoke is sent past the 32 blocks of vanilla, which also skips the player's Particles setting: both are held here. */
+        static boolean isShown(ParticleStatus setting, double blocksSquared, boolean coin) {
+            return blocksSquared < FARTHEST_BLOCKS * FARTHEST_BLOCKS && (setting == ParticleStatus.ALL || setting == ParticleStatus.DECREASED && coin);
+        }
+
         @Override
         public Particle createParticle(SimpleParticleType type, ClientLevel level, double x, double y, double z, double xd, double yd, double zd) {
+            Minecraft mc = Minecraft.getInstance();
+            if (column == Column.SMELTER && !isShown(mc.options.particles().get(), mc.gameRenderer.getMainCamera().getPosition().distanceToSqr(x, y, z), level.random.nextBoolean())) {
+                return null;
+            }
             return new KilnSmokeParticle(level, x, y, z, xd, yd, zd, sprites, column);
         }
     }

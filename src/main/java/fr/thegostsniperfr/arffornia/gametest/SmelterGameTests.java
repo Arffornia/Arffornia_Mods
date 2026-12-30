@@ -169,7 +169,7 @@ public final class SmelterGameTests {
         return Multiblocks.tryForm(helper.getLevel(), helper.absolutePos(relative), player).orElseThrow();
     }
 
-    private static MultiblockMachineBlockEntity formed(GameTestHelper helper, int id, Integer... completed) {
+    static MultiblockMachineBlockEntity formed(GameTestHelper helper, int id, Integer... completed) {
         Built built = build(helper, Rotation.NONE, Mirror.NONE);
         FakePlayer player = playerOnProgression(helper, id, completed);
         Multiblocks.Result result = wrench(helper, player, built.at(CONTROLLER));
@@ -1153,13 +1153,13 @@ public final class SmelterGameTests {
     }
 
     /** A player near the Smelter whose active progression is {@code id}. */
-    private static FakePlayer memberOf(GameTestHelper helper, int id) {
+    static FakePlayer memberOf(GameTestHelper helper, int id) {
         FakePlayer player = player(helper, GameTestIds.next());
         player.setData(ModAttachments.ACTIVE_PROGRESSION, (long) id);
         return player;
     }
 
-    private static MachineMenu openFor(FakePlayer player, MultiblockMachineBlockEntity machine) {
+    static MachineMenu openFor(FakePlayer player, MultiblockMachineBlockEntity machine) {
         MachineMenu menu = new MachineMenu(1, player.getInventory(), machine);
         player.containerMenu = menu;
         return menu;

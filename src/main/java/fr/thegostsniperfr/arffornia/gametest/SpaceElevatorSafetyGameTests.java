@@ -129,7 +129,7 @@ public final class SpaceElevatorSafetyGameTests {
     }
 
     /** A real connected player, so teleports and game mode changes go through the server's own code. */
-    private static ServerPlayer joined(GameTestHelper helper, Vec3 relative) {
+    static ServerPlayer joined(GameTestHelper helper, Vec3 relative) {
         MinecraftServer server = helper.getLevel().getServer();
         CommonListenerCookie cookie = CommonListenerCookie.createInitial(new GameProfile(UUID.randomUUID(), "stand" + GameTestIds.next()), false);
         ServerPlayer player = new ServerPlayer(server, helper.getLevel(), cookie.gameProfile(), cookie.clientInformation());

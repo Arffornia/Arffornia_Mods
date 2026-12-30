@@ -362,7 +362,7 @@ public final class SceneRun {
             MultiblockHologram.pin(GuideLabelsScene.trigger(shot));
             mc.player.getInventory().selected = GuideLabelsScene.slot(shot);
         }
-        if (System.getProperty(PROPERTY).equals("machine_signs")) {
+        if (System.getProperty(PROPERTY).equals(MachineLifeScene.SCENE)) {
             setGuiScale(mc, 3);
             MultiblockHologram.pin(MachineLifeScene.signed(shot));
         }

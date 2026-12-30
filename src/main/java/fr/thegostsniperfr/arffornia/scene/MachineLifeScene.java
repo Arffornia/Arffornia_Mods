@@ -29,9 +29,7 @@ import java.util.function.Predicate;
 
 /** What moves on a machine at work, seen from where a player stands: the Smelter's smoke, the belt of the item input port; and what the sign over a machine costs. */
 public final class MachineLifeScene {
-    static final String SMOKE = "machine_smoke";
-    static final String PORT = "machine_port";
-    static final String SIGNS = "machine_signs";
+    public static final String SCENE = "machine_life";
     private static final long NOON = 6_000;
     private static final long MIDNIGHT = 18_000;
     private static final double EYE = 1.62;
@@ -51,7 +49,14 @@ public final class MachineLifeScene {
         return SIGNED.get(shot.name());
     }
 
-    static List<Shot> smoke(ServerLevel level, ServerPlayer player, BlockPos ground) {
+    static List<Shot> build(ServerLevel level, ServerPlayer player, BlockPos ground) {
+        List<Shot> shots = new ArrayList<>(smoke(level, player, ground));
+        shots.addAll(port(level, player, ground.south(2 * APART)));
+        shots.addAll(signs(level, player, ground.south(4 * APART)));
+        return shots;
+    }
+
+    private static List<Shot> smoke(ServerLevel level, ServerPlayer player, BlockPos ground) {
         BlockPos controller = ground.above(2);
         MultiblockMachineBlockEntity smelter = MachineModelsScene.formed(level, player, controller, ModBlocks.SMELTER_CONTROLLER.get());
         Vec3 floor = Vec3.atBottomCenterOf(controller.north().below());
@@ -78,7 +83,7 @@ public final class MachineLifeScene {
     }
 
     /** A port at rest beside one at work in the same wall, then the port of an Alloy Furnace before and during its work. */
-    static List<Shot> port(ServerLevel level, ServerPlayer player, BlockPos ground) {
+    private static List<Shot> port(ServerLevel level, ServerPlayer player, BlockPos ground) {
         MachineModelsScene.pave(level, ground);
         for (BlockPos pos : BlockPos.betweenClosed(ground.offset(-3, 1, 0), ground.offset(3, 3, 0))) {
             level.setBlock(pos, Blocks.BRICKS.defaultBlockState(), Block.UPDATE_CLIENTS);
@@ -98,7 +103,7 @@ public final class MachineLifeScene {
     }
 
     /** Fields of unfinished machines in one view, each timed without a sign then with it: only the machine last looked at has one. */
-    static List<Shot> signs(ServerLevel level, ServerPlayer player, BlockPos ground) {
+    private static List<Shot> signs(ServerLevel level, ServerPlayer player, BlockPos ground) {
         player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(ModItems.WRENCH.get()));
         List<Shot> shots = new ArrayList<>();
         int site = 0;

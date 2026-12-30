@@ -110,7 +110,7 @@ public final class SceneBuilder {
     }
 
     public static List<String> names() {
-        return List.of("smelter", "alloy_furnace", "alloy_craft", "heliostat", "settling_tank", "tunnel_kiln", "tour", "accelerator", "accelerator_fx", "accelerator_rings", "elevator", "hand_blocks", "ports", "port_faces", "hand_machines", "machine_smelter", MachineLifeScene.SMOKE, MachineLifeScene.PORT, MachineLifeScene.SIGNS, "machine_assembler", "machine_brick", "perf", "rocket", "rocket_details", "rocket_levels", "rocket_teams", "rocket_night", "rocket_fps", "rocket_live", "rocket_sound", "rocket_play", "rocket_view", LaunchLandScene.SCENE, IslandWalkScene.SCENE, "rocket_film", "rocket_far", "rocket_bench", "rocket_bench_quick", "smelter_screen", "fire", "first_open", "gifts", "guide_labels", ChoiceScene.SCENE, CosmeticsScene.SCENE, CosmeticsScene.FPS_SCENE, "all");
+        return List.of("smelter", "alloy_furnace", "alloy_craft", "heliostat", "settling_tank", "tunnel_kiln", "tour", "accelerator", "accelerator_fx", "accelerator_rings", "elevator", "hand_blocks", "ports", "port_faces", "hand_machines", "machine_smelter", MachineLifeScene.SCENE, "machine_assembler", "machine_brick", "perf", "rocket", "rocket_details", "rocket_levels", "rocket_teams", "rocket_night", "rocket_fps", "rocket_live", "rocket_sound", "rocket_play", "rocket_view", LaunchLandScene.SCENE, IslandWalkScene.SCENE, "rocket_film", "rocket_far", "rocket_bench", "rocket_bench_quick", "smelter_screen", "fire", "first_open", "gifts", "guide_labels", ChoiceScene.SCENE, CosmeticsScene.SCENE, CosmeticsScene.FPS_SCENE, "all");
     }
 
     /** Where the client pins the Space Elevator's placement preview for this shot, if it shows one. */
@@ -252,14 +252,8 @@ public final class SceneBuilder {
         if (scene.equals("machine_smelter")) {
             shots.addAll(MachineModelsScene.smelter(level, player, origin));
         }
-        if (scene.equals(MachineLifeScene.SMOKE)) {
-            shots.addAll(MachineLifeScene.smoke(level, player, origin));
-        }
-        if (scene.equals(MachineLifeScene.PORT)) {
-            shots.addAll(MachineLifeScene.port(level, player, origin));
-        }
-        if (scene.equals(MachineLifeScene.SIGNS)) {
-            shots.addAll(MachineLifeScene.signs(level, player, origin));
+        if (scene.equals(MachineLifeScene.SCENE)) {
+            shots.addAll(MachineLifeScene.build(level, player, origin));
         }
         if (scene.equals("machine_brick")) {
             shots.addAll(MachineModelsScene.brick(level, player, origin));

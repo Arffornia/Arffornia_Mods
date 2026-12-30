@@ -156,8 +156,8 @@ paths:
   thing shown: screens feed it the clock, renderers the world's ticks. GeckoLib models have their own `light`/`fire`/`die` and `start`/`stop` clips. Never tie a
   loop or a light to a screen's opening animation, and never let the flames' clock depend on the craft. `make scene SCENE=fire` films fires that go out.
 - Smoke that must read from afar comes from the client ticker of the machine's block (`SmelterBlock.getTicker`), never from `animateTick`: that one
-  reaches a block about once a second at 12 blocks and never past 32. A puff near the eye is not drawn (`KilnSmokeParticle.nearFade`). Look at it with `make scene-gpu SCENE=machine_smoke`
-  (12 and 40 blocks, beside, on top, ten machines timed); `SCENE=machine_port` films the item input port at rest beside one at work, `SCENE=machine_signs` times the sign over a machine.
+  reaches a block about once a second at 12 blocks and never past 32. A puff near the eye is not drawn (`KilnSmokeParticle.nearFade`). Look at it with `make scene-gpu SCENE=machine_life`:
+  the smoke from 12 and 40 blocks, beside, on top, ten machines timed; the item input port at rest beside one at work; the sign over a machine, timed.
 - Hand-placed blocks: walls of the same block join through the model loader `arffornia:connected` (`client/model/ConnectedModel`,
   5 tiles of 4 quarters). Models and textures are exported by Arffornia_Assets `node concepts/hand-blocks/v3/export.mjs` (`v4/export.mjs` for the
   energy and fluid ports and the Smelter and Assembler controllers) and copied in; never edit them by hand, except to drop a box without a

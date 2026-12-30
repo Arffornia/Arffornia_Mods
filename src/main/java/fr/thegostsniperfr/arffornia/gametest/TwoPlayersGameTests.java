@@ -32,7 +32,6 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.GlobalPos;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
-import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.Container;
 import net.minecraft.world.entity.Entity;
@@ -494,7 +493,7 @@ public final class TwoPlayersGameTests {
         elevator.flightChanged();
         mate.teleportTo(middle.getX() + 0.5, bottom, middle.getZ() + 0.5);
         Cod keptFish = new Cod(EntityType.COD, helper.getLevel());
-        keptFish.setCustomName(Component.literal("Bubbles"));
+        keptFish.setFromBucket(true);
         keptFish.setNoAi(true);
         keptFish.moveTo(mate.position());
         helper.getLevel().addFreshEntity(keptFish);

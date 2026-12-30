@@ -221,9 +221,11 @@ public final class TutorialPlotGuards {
     @SubscribeEvent(priority = EventPriority.HIGHEST)
     public static void onRespawn(PlayerEvent.PlayerRespawnEvent event) {
         if (event.getEntity() instanceof ServerPlayer player && player.getData(ModAttachments.TUTORIALS).savedInventory().isPresent()) {
-            if (!Tutorials.leave(player, TutorialHooks.LeaveReason.LEAVE)) {
-                PlotAllocator.restore(player, true);
+            if (Tutorials.sessionOf(player.getUUID()).filter(session -> session.plot() != null).isPresent()) {
+                Tutorials.leave(player, TutorialHooks.LeaveReason.LEAVE);
             }
+            // Nothing is left to give back when that left the plot. A visitor of the rocket's island keeps the lesson they follow at home.
+            PlotAllocator.restore(player, true);
         }
     }
 }

@@ -84,6 +84,8 @@ public final class RocketIslandGameTests {
     private static void go(GameTestHelper helper, ServerPlayer player) {
         Visit visit = RocketIsland.visit(player);
         helper.assertTrue(visit == Visit.ARRIVED && RocketIsland.isOn(player), "on the island, got " + visit);
+        // A client says it arrived; until then nothing can hurt the player, /kill included.
+        player.hasChangedDimension();
     }
 
     private static boolean stands(ServerPlayer player) {
@@ -185,6 +187,7 @@ public final class RocketIslandGameTests {
         go(helper, player);
 
         player.kill();
+        helper.assertTrue(player.isDeadOrDying(), "dead, health " + player.getHealth());
         ServerPlayer respawned = player.server.getPlayerList().respawn(player, false, Entity.RemovalReason.KILLED);
 
         before.assertBack(helper, respawned);
@@ -199,6 +202,7 @@ public final class RocketIslandGameTests {
         Before before = Before.of(player);
         go(helper, player);
         player.kill();
+        helper.assertTrue(player.isDeadOrDying(), "dead, health " + player.getHealth());
         GameTestPlayers.leave(player);
 
         ServerPlayer dead = TutorialPlotGameTests.join(helper.getLevel().getServer(), profile, helper.getLevel());
@@ -267,8 +271,8 @@ public final class RocketIslandGameTests {
         player.setOnGround(false);
         Visit falling = RocketIsland.visit(player);
         player.setOnGround(true);
-        player.invulnerableTime = 0;
-        player.hurt(player.damageSources().cactus(), 1);
+        // A player who just joined takes no other damage.
+        player.hurt(player.damageSources().genericKill(), 1);
         Visit hurt = RocketIsland.visit(player);
 
         boolean isStillThere = player.level() == helper.getLevel();

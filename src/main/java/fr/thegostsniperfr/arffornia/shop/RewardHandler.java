@@ -527,6 +527,8 @@ public class RewardHandler {
         long delivered = outcomes.stream().filter(outcome -> outcome == Outcome.DELIVERED).count();
         boolean anyFailed = outcomes.contains(Outcome.FAILED);
         int slotsToFree = Math.max(summary.slotsToFree(), stashMissing);
+        boolean cannotBeGivenHere = !plan.undeliverable().isEmpty() || outcomes.contains(Outcome.UNDELIVERABLE);
+        boolean someStillWait = slotsToFree > 0 || cannotBeGivenHere || !plan.tooLarge().isEmpty();
 
         if (outcomes.isEmpty() && plan.undeliverable().isEmpty() && plan.tooLarge().isEmpty() && slotsToFree == 0) {
             player.sendSystemMessage(Component.translatable("chat.arffornia.rewards.none").withStyle(ChatFormatting.YELLOW));
@@ -535,7 +537,7 @@ public class RewardHandler {
         if (anyFailed) {
             player.sendSystemMessage(Component.translatable("chat.arffornia.rewards.error").withStyle(ChatFormatting.RED));
         }
-        if (!plan.undeliverable().isEmpty() || outcomes.contains(Outcome.UNDELIVERABLE)) {
+        if (cannotBeGivenHere) {
             player.sendSystemMessage(Component.translatable("chat.arffornia.rewards.unsupported").withStyle(ChatFormatting.YELLOW));
         }
         if (!plan.tooLarge().isEmpty()) {
@@ -544,13 +546,13 @@ public class RewardHandler {
         if (summary.tally().keys > 0) {
             player.sendSystemMessage(Component.translatable("chat.arffornia.rewards.keys_delivered", summary.tally().keys).withStyle(ChatFormatting.GREEN));
         }
-        if (slotsToFree > 0) {
-            if (delivered > 0) {
-                player.sendSystemMessage(Component.translatable("chat.arffornia.rewards.partial").withStyle(ChatFormatting.GREEN));
-            }
-            player.sendSystemMessage(Component.translatable("chat.arffornia.rewards.free_slots", slotsToFree, claimCommand()).withStyle(ChatFormatting.RED));
+        if (delivered > 0 && someStillWait) {
+            player.sendSystemMessage(Component.translatable("chat.arffornia.rewards.partial").withStyle(ChatFormatting.GREEN));
         } else if (delivered > 0 && !anyFailed) {
             player.sendSystemMessage(Component.translatable("chat.arffornia.rewards.all_claimed").withStyle(ChatFormatting.GREEN));
+        }
+        if (slotsToFree > 0) {
+            player.sendSystemMessage(Component.translatable("chat.arffornia.rewards.free_slots", slotsToFree, claimCommand()).withStyle(ChatFormatting.RED));
         }
     }
 

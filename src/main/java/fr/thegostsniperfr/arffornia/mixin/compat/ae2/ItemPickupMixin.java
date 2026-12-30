@@ -9,6 +9,7 @@ import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
 import fr.thegostsniperfr.arffornia.compat.ftbchunks.MachineClaims;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
+import net.minecraft.core.GlobalPos;
 import net.minecraft.server.level.ServerLevel;
 import org.spongepowered.asm.mixin.Final;
 import org.spongepowered.asm.mixin.Mixin;
@@ -37,6 +38,6 @@ abstract class ItemPickupMixin {
 
     @WrapMethod(method = "tryPickup")
     private PickupStrategy.Result arffornia$staysOutOfClaims(IEnergySource energy, PickupSink sink, Operation<PickupStrategy.Result> original) {
-        return MachineClaims.mayReach(level, pos.relative(side), ownerUuid, pos, pos) ? original.call(energy, sink) : PickupStrategy.Result.CANT_PICKUP;
+        return MachineClaims.mayReach(level, GlobalPos.of(level.dimension(), pos.relative(side)), ownerUuid, pos, pos) ? original.call(energy, sink) : PickupStrategy.Result.CANT_PICKUP;
     }
 }

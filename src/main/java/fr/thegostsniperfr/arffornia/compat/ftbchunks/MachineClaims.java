@@ -1,5 +1,6 @@
 package fr.thegostsniperfr.arffornia.compat.ftbchunks;
 
+import dev.ftb.mods.ftbchunks.FTBChunksWorldConfig;
 import dev.ftb.mods.ftbchunks.api.ChunkTeamData;
 import dev.ftb.mods.ftbchunks.api.ClaimedChunk;
 import dev.ftb.mods.ftbchunks.api.FTBChunksAPI;
@@ -8,6 +9,7 @@ import dev.ftb.mods.ftbchunks.api.FTBChunksTags;
 import dev.ftb.mods.ftblibrary.math.ChunkDimPos;
 import dev.ftb.mods.ftbteams.api.property.PrivacyMode;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.GlobalPos;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.Level;
@@ -37,11 +39,16 @@ public final class MachineClaims {
     }
 
     public static boolean mayReach(Level level, BlockPos machine, BlockPos target) {
+        return mayReach(level, GlobalPos.of(level.dimension(), machine), null, target, target);
+    }
+
+    /** For a machine that may have come from another dimension: {@code machine} is where it was built. */
+    public static boolean mayReach(Level level, GlobalPos machine, BlockPos target) {
         return mayReach(level, machine, null, target, target);
     }
 
     /** Whether every chunk of the box is open to the machine. */
-    public static boolean mayReach(Level level, BlockPos machine, @Nullable UUID owner, BlockPos from, BlockPos to) {
+    public static boolean mayReach(Level level, GlobalPos machine, @Nullable UUID owner, BlockPos from, BlockPos to) {
         return !CLAIMS_LOADED || !(level instanceof ServerLevel server) || ClaimCheck.mayReach(server, machine, owner, from, to);
     }
 
@@ -67,14 +74,13 @@ public final class MachineClaims {
 
     /** Holds the FTB Chunks references so this class loads only when the mod is present. */
     private static final class ClaimCheck {
-        static boolean mayReach(ServerLevel level, BlockPos machine, @Nullable UUID owner, BlockPos from, BlockPos to) {
-            if (new ChunkPos(from).equals(new ChunkPos(machine)) && new ChunkPos(to).equals(new ChunkPos(machine))) {
+        static boolean mayReach(ServerLevel level, GlobalPos machine, @Nullable UUID owner, BlockPos from, BlockPos to) {
+            ChunkPos home = new ChunkPos(machine.pos());
+            boolean staysHome = machine.dimension() == level.dimension() && new ChunkPos(from).equals(home) && new ChunkPos(to).equals(home);
+            if (staysHome || !FTBChunksWorldConfig.PISTON_PROTECTION.get() || !FTBChunksAPI.api().isManagerLoaded()) {
                 return true;
             }
-            if (!FTBChunksAPI.api().isManagerLoaded()) {
-                return true;
-            }
-            ClaimedChunk source = FTBChunksAPI.api().getManager().getChunk(new ChunkDimPos(level, machine));
+            ClaimedChunk source = FTBChunksAPI.api().getManager().getChunk(new ChunkDimPos(machine.dimension(), home));
             UUID sourceTeam = source == null ? null : source.getTeamData().getTeam().getId();
             return allClaims(level, from, to, claim -> claim.getTeam().getId().equals(sourceTeam)
                     || claim.getTeam().getProperty(FTBChunksProperties.BLOCK_EDIT_MODE) == PrivacyMode.PUBLIC
@@ -87,7 +93,7 @@ public final class MachineClaims {
         }
 
         static boolean allClaims(ServerLevel level, BlockPos from, BlockPos to, Predicate<ChunkTeamData> open) {
-            if (!FTBChunksAPI.api().isManagerLoaded()) {
+            if (FTBChunksWorldConfig.DISABLE_PROTECTION.get() || !FTBChunksAPI.api().isManagerLoaded()) {
                 return true;
             }
             return ChunkPos.rangeClosed(new ChunkPos(from), new ChunkPos(to)).allMatch(chunk -> {

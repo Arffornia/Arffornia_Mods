@@ -6,7 +6,9 @@
   "mixins": [
     "BlockBreakingKineticMixin",
     "ContraptionActorMixin",
+    "ContraptionAssemblyMixin",
     "ContraptionMixin",
+    "RollerMixin",
     "SawBlockMixin",
     "SawMovementMixin",
     "SchematicannonMixin",

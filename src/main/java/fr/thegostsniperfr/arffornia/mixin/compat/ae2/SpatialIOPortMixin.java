@@ -7,6 +7,7 @@ import appeng.blockentity.spatial.SpatialIOPortBlockEntity;
 import com.llamalad7.mixinextras.injector.wrapmethod.WrapMethod;
 import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
 import fr.thegostsniperfr.arffornia.compat.ftbchunks.MachineClaims;
+import net.minecraft.core.GlobalPos;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Unique;
 
@@ -35,6 +36,6 @@ abstract class SpatialIOPortMixin {
         }
         IPlayerRegistry players = IPlayerRegistry.getMapping(port.getLevel());
         UUID owner = players == null ? null : players.getProfileId(node.getOwningPlayerId());
-        return MachineClaims.mayReach(port.getLevel(), port.getBlockPos(), owner, region.getMin(), region.getMax());
+        return MachineClaims.mayReach(port.getLevel(), GlobalPos.of(port.getLevel().dimension(), port.getBlockPos()), owner, region.getMin(), region.getMax());
     }
 }

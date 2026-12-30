@@ -6,6 +6,7 @@ import com.llamalad7.mixinextras.sugar.Local;
 import com.simibubi.create.content.contraptions.behaviour.MovementContext;
 import com.simibubi.create.content.kinetics.saw.SawMovementBehaviour;
 import com.simibubi.create.content.kinetics.saw.TreeCutter;
+import fr.thegostsniperfr.arffornia.compat.create.MachineOrigin;
 import fr.thegostsniperfr.arffornia.compat.create.SawnTree;
 import net.minecraft.core.BlockPos;
 import net.minecraft.world.level.BlockGetter;
@@ -19,6 +20,6 @@ abstract class SawMovementMixin {
             target = "Lcom/simibubi/create/content/kinetics/saw/TreeCutter;findTree(Lnet/minecraft/world/level/BlockGetter;Lnet/minecraft/core/BlockPos;Lnet/minecraft/world/level/block/state/BlockState;)Lcom/simibubi/create/content/kinetics/saw/TreeCutter$Tree;"))
     private TreeCutter.Tree arffornia$staysOutOfClaims(BlockGetter getter, BlockPos cut, BlockState state, Operation<TreeCutter.Tree> original,
                                                   @Local(argsOnly = true) MovementContext context) {
-        return SawnTree.outsideClaims(original.call(getter, cut, state), context.world, context.contraption.anchor);
+        return SawnTree.outsideClaims(original.call(getter, cut, state), context.world, ((MachineOrigin) context.contraption).arffornia$origin(context.world));
     }
 }

@@ -110,6 +110,12 @@ public class RewardHandler {
                 });
     }
 
+    /** Whether the claim command would give the player a kit of the paths, once there is room for it. */
+    public CompletableFuture<Boolean> isKitWaiting(UUID uuid) {
+        return fetchPending(uuid).thenApplyAsync(result -> result instanceof RewardsClient.PendingResult.Found found
+                && found.rewards().stream().anyMatch(reward -> reward.isEarnedKit() && delivery.blockers(reward).isEmpty()), server);
+    }
+
     private CompletableFuture<RewardsClient.PendingResult> fetchPending(UUID uuid) {
         return client.fetchPending(uuid).thenApply(result -> result instanceof RewardsClient.PendingResult.Found found
                 ? new RewardsClient.PendingResult.Found(found.rewards().stream().filter(reward -> !reward.isGivenByTheGame()).toList()) : result);
@@ -486,6 +492,7 @@ public class RewardHandler {
         }
 
         delivery.logDelivered(player, reward, prepared);
+        delivery.tellGranted(player, reward, prepared);
         tally.keys += reward.contents().stream().mapToInt(e -> e instanceof RewardEntry.Key k ? k.count() : 0).sum();
         ArfforniaMetrics.increment(ArfforniaMetrics.REWARD_CLAIMS, "result", "delivered");
         ArfforniaMetrics.increment(ArfforniaMetrics.REWARDS_DELIVERED, "source", reward.source());

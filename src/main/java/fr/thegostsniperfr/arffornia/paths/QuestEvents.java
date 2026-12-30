@@ -20,5 +20,6 @@ public final class QuestEvents {
     @SubscribeEvent
     public static void onServerTick(ServerTickEvent.Post event) {
         Quests.tick(event.getServer());
+        PathMeeting.tick(event.getServer());
     }
 }

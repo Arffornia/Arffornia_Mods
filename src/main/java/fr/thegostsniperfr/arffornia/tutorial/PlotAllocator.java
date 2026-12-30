@@ -288,6 +288,11 @@ public final class PlotAllocator implements TutorialSpaces {
         if (goHome) {
             Progressions.sendCachedState(player);
         }
+        Plot plot = plotOf(session);
+        List<ServerPlayer> staying = session.ended() ? List.of() : session.online(server).stream().filter(member -> member != player).toList();
+        if (plot != null && !staying.isEmpty()) {
+            server.getStructureManager().get(plot.template).ifPresent(template -> PlotMarkers.refill(plot.level(), plot.origin, template, session, staying));
+        }
     }
 
     @Override
@@ -746,9 +751,13 @@ public final class PlotAllocator implements TutorialSpaces {
 
     /**
      * Gives a player their saved inventory back, whenever one is saved. {@code goHome} also moves them to where they
-     * were and forgets the save; otherwise the way home is kept for the next login.
+     * were and forgets the save; otherwise the way home is kept for the next login. A dead player's inventory does not
+     * pass to their respawn: the save waits for it.
      */
     public static void restore(ServerPlayer player, boolean goHome) {
+        if (player.isDeadOrDying()) {
+            return;
+        }
         TutorialState state = player.getData(ModAttachments.TUTORIALS);
         Optional<SavedInventory> saved = state.savedInventory();
         if (saved.isEmpty()) {
@@ -802,7 +811,7 @@ public final class PlotAllocator implements TutorialSpaces {
     /** Players outside their plot are moved back; players without a plot are sent out. Operators in creative stay. */
     private void isolate() {
         for (ServerPlayer player : List.copyOf(level().players())) {
-            if (player.hasPermissions(2) && (player.isCreative() || player.isSpectator())) {
+            if (player.isDeadOrDying() || player.hasPermissions(2) && (player.isCreative() || player.isSpectator())) {
                 continue;
             }
             Plot plot = Tutorials.sessionOf(player.getUUID()).map(this::plotOf).orElse(null);

@@ -2,8 +2,10 @@ package fr.thegostsniperfr.arffornia.tutorial;
 
 import org.junit.jupiter.api.Test;
 
+import java.util.Map;
 import java.util.UUID;
 
+import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
@@ -69,5 +71,18 @@ class FriendRequestsTest {
 
         assertTrue(requests.useTeleport(asker, friend, NOW + 119_999));
         assertFalse(requests.useTeleport(asker, friend, NOW + 119_999));
+    }
+
+    @Test
+    void aTeleportThatWaitsForATutorialDoesNotExpireAndEndsWhenEitherLeaves() {
+        requests.offerTeleport(asker, friend, NOW);
+        requests.offerTeleportLater(asker, friend);
+
+        assertFalse(requests.useTeleport(asker, friend, NOW + 1));
+        assertEquals(Map.of(asker, friend), requests.waitingFor(friend));
+
+        requests.forget(friend);
+
+        assertTrue(requests.waitingFor(asker).isEmpty());
     }
 }

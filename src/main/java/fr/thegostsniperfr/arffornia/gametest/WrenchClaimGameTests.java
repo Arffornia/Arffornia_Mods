@@ -21,7 +21,9 @@ import net.minecraft.core.Direction;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.gametest.framework.GameTestSequence;
 import net.minecraft.resources.ResourceLocation;
+import net.minecraft.server.level.TicketType;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.ChunkPos;
@@ -38,6 +40,7 @@ import java.lang.reflect.Proxy;
 import java.util.Comparator;
 import java.util.Optional;
 import java.util.Set;
+import java.util.concurrent.atomic.AtomicInteger;
 import java.util.function.BiConsumer;
 
 /**
@@ -49,6 +52,8 @@ import java.util.function.BiConsumer;
 @GameTestHolder(Arffornia.MODID)
 @PrefixGameTestTemplate(false)
 public final class WrenchClaimGameTests {
+    private static final TicketType<ChunkPos> BORDER_TICKET = TicketType.create("arffornia_border_test", Comparator.comparingLong(ChunkPos::toLong), 3000);
+    private static final AtomicInteger LANES = new AtomicInteger();
     private static final BlockPos MACHINE = new BlockPos(2, 2, 2);
 
     private WrenchClaimGameTests() {
@@ -224,6 +229,23 @@ public final class WrenchClaimGameTests {
     private static BlockPos farthest() {
         return ElevatorLayout.cells(ElevatorPhases.FOUNDATION).stream().filter(ElevatorLayout.Cell::isPart).map(ElevatorLayout.Cell::local)
                 .max(Comparator.comparingInt(BlockPos::getZ)).orElseThrow();
+    }
+
+    /**
+     * The first block of a chunk, five blocks above ground nobody built on: tests that share the platforms' chunks leave blocks
+     * behind. It stays near the origin, because Create rounds track nodes to float and loses half blocks past 8 million.
+     */
+    static BlockPos border(GameTestHelper helper) {
+        ChunkPos chunk = new ChunkPos(LANES.getAndIncrement() * 8, 2000);
+        helper.getLevel().getChunkSource().addRegionTicket(BORDER_TICKET, chunk, 3, chunk);
+        return new BlockPos(chunk.getMinBlockX(), helper.absolutePos(new BlockPos(2, 4, 2)).getY(), chunk.getMinBlockZ() + 8);
+    }
+
+    /** Runs the test once entities, glue among them, are seen on both sides of the border. */
+    static GameTestSequence onceLoaded(GameTestHelper helper, BlockPos border, Runnable test) {
+        return helper.startSequence()
+                .thenWaitUntil(() -> helper.assertTrue(helper.getLevel().isPositionEntityTicking(border) && helper.getLevel().isPositionEntityTicking(border.west()), "the border is loaded"))
+                .thenExecute(test);
     }
 
     record Claim(FakePlayer owner, Team team, ChunkTeamData data, ChunkDimPos chunk, CommandSourceStack source) {

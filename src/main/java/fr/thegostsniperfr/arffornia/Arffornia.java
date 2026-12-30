@@ -16,6 +16,8 @@ import fr.thegostsniperfr.arffornia.command.admin.AccountResetCommand;
 import fr.thegostsniperfr.arffornia.command.admin.GameModeShortcuts;
 import fr.thegostsniperfr.arffornia.compat.CatnipServicesInit;
 import fr.thegostsniperfr.arffornia.compat.ftbchunks.ClaimWatch;
+import fr.thegostsniperfr.arffornia.compat.arsnouveau.SpellClaims;
+import fr.thegostsniperfr.arffornia.compat.ftbchunks.MachineClaims;
 import fr.thegostsniperfr.arffornia.compat.ftbchunks.WrenchClaims;
 import fr.thegostsniperfr.arffornia.compat.ftbteams.FTBTeamsEventHandler;
 import fr.thegostsniperfr.arffornia.config.ServerSecretsConfig;
@@ -24,6 +26,7 @@ import fr.thegostsniperfr.arffornia.creative.ModCreativeTabs;
 import fr.thegostsniperfr.arffornia.item.ModDataComponents;
 import fr.thegostsniperfr.arffornia.fluid.ModFluids;
 import fr.thegostsniperfr.arffornia.item.ModItems;
+import fr.thegostsniperfr.arffornia.paths.PathMeeting;
 import fr.thegostsniperfr.arffornia.paths.Quests;
 import fr.thegostsniperfr.arffornia.progression.ModAttachments;
 import fr.thegostsniperfr.arffornia.progression.JoinSync;
@@ -132,6 +135,10 @@ public class Arffornia {
         if (ModList.get().isLoaded("ftbchunks")) {
             new ClaimWatch();
             WrenchClaims.register();
+            MachineClaims.register();
+            if (ModList.get().isLoaded("ars_nouveau")) {
+                SpellClaims.register();
+            }
         }
     }
 
@@ -148,6 +155,7 @@ public class Arffornia {
         }
         this.rewardHandler = new RewardHandler(new HttpRewardsClient(ArfforniaApiService.getInstance().http(), LOGGER), event.getServer());
         Quests.onKitWaiting(this.rewardHandler::announceWaiting);
+        PathMeeting.askKitWith(this.rewardHandler::isKitWaiting);
         ArfforniaCommand.register(event.getServer().getCommands().getDispatcher(), this.rewardHandler);
     }
 

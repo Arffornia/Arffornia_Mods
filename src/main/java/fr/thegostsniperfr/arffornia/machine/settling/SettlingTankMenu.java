@@ -1,6 +1,7 @@
 package fr.thegostsniperfr.arffornia.machine.settling;
 
 import fr.thegostsniperfr.arffornia.machine.MachineData;
+import fr.thegostsniperfr.arffornia.machine.MachineSlot;
 import fr.thegostsniperfr.arffornia.machine.MachineStatus;
 import fr.thegostsniperfr.arffornia.screen.ModMenuTypes;
 import net.minecraft.core.BlockPos;
@@ -16,7 +17,6 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.material.Fluid;
 import net.neoforged.neoforge.items.IItemHandlerModifiable;
 import net.neoforged.neoforge.items.ItemStackHandler;
-import net.neoforged.neoforge.items.SlotItemHandler;
 import org.jetbrains.annotations.Nullable;
 
 /** The Settling Tank screen's menu: the slag slot, the player inventory and the tank numbers. */
@@ -56,7 +56,7 @@ public class SettlingTankMenu extends AbstractContainerMenu {
         this.pos = pos;
         this.data = data;
         this.tank = tank;
-        addSlot(new SlotItemHandler(items, SettlingTankBlockEntity.SLAG_SLOT, SLAG_X, SLAG_Y) {
+        addSlot(new MachineSlot(items, SettlingTankBlockEntity.SLAG_SLOT, SLAG_X, SLAG_Y) {
             @Override
             public boolean mayPlace(ItemStack stack) {
                 return false;

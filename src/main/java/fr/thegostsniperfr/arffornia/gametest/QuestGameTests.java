@@ -2,6 +2,7 @@ package fr.thegostsniperfr.arffornia.gametest;
 
 import fr.thegostsniperfr.arffornia.Arffornia;
 import fr.thegostsniperfr.arffornia.achievement.AchievementState;
+import fr.thegostsniperfr.arffornia.block.ModBlocks;
 import fr.thegostsniperfr.arffornia.help.NextStep;
 import fr.thegostsniperfr.arffornia.help.NextSteps;
 import fr.thegostsniperfr.arffornia.network.ClientboundAchievementToastPacket;
@@ -18,6 +19,8 @@ import fr.thegostsniperfr.arffornia.paths.QuestDef;
 import fr.thegostsniperfr.arffornia.paths.QuestOutbox;
 import fr.thegostsniperfr.arffornia.paths.Quests;
 import fr.thegostsniperfr.arffornia.progression.ModAttachments;
+import fr.thegostsniperfr.arffornia.progression.ProgressionModels;
+import fr.thegostsniperfr.arffornia.progression.Progressions;
 import fr.thegostsniperfr.arffornia.trigger.TriggerBus;
 import fr.thegostsniperfr.arffornia.trigger.TriggerEvent;
 import fr.thegostsniperfr.arffornia.tutorial.TutorialUi;
@@ -28,6 +31,7 @@ import net.minecraft.gametest.framework.BeforeBatch;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.nbt.CompoundTag;
+import net.minecraft.stats.Stats;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
@@ -46,6 +50,7 @@ import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
 import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.atomic.AtomicBoolean;
 
 import static fr.thegostsniperfr.arffornia.gametest.TutorialContentGameTests.leaveServer;
 import static fr.thegostsniperfr.arffornia.gametest.TutorialContentGameTests.playerOn;
@@ -58,6 +63,10 @@ public final class QuestGameTests {
     private static final String COGS = "arffornia:workshop/test_cogs";
     private static final String ADVANCEMENT = "arffornia:workshop/test_advancement";
     private static final String PIPES = "arffornia:workshop/test_pipes";
+    private static final String PARTS = "arffornia:workshop/test_parts";
+    private static final String MORE_PARTS = "arffornia:workshop/test_more_parts";
+    private static final String EGGS = "arffornia:workshop/test_eggs";
+    private static final String WHEEL = "arffornia:workshop/test_wheel";
     private static final String WHEAT = "arffornia:workshop/test_wheat";
 
     private QuestGameTests() {
@@ -82,6 +91,13 @@ public final class QuestGameTests {
                 quest("arffornia:workshop/test_later", 1,
                         "{\"trigger\": \"item_crafted\", \"item\": \"minecraft:clock\", \"conditions\": [{\"type\": \"stage_at_least\", \"n\": 2}]}"),
                 quest("arffornia:workshop/test_unknown_stat", 5, "{\"trigger\": \"stat_reached\", \"stat\": \"minecraft:custom:minecraft.not_a_stat\"}"),
+                quest(PARTS, 10, "{\"trigger\": \"machine_output\", \"count\": true}"),
+                quest("arffornia:workshop/test_many_apples", 32, "{\"trigger\": \"item_obtained\", \"item\": \"minecraft:apple\", \"count\": true}"),
+                quest("arffornia:workshop/test_few_apples", 8, "{\"trigger\": \"item_obtained\", \"item\": \"minecraft:apple\", \"count\": true}"),
+                quest(WHEEL, 1, "{\"trigger\": \"place_block\", \"block\": \"minecraft:barrel\", \"conditions\": [{\"type\": \"team_has\", \"milestone\": \"tutorial/first_power\"}]}"),
+                quest("arffornia:workshop/test_few_eggs", 8, "{\"trigger\": \"item_obtained\", \"item\": \"minecraft:egg\", \"count\": true, \"conditions\": [{\"type\": \"team_has\", \"milestone\": \"tutorial/first_power\"}]}"),
+                quest(EGGS, 32, "{\"trigger\": \"item_obtained\", \"item\": \"minecraft:egg\", \"count\": true}"),
+                quest(MORE_PARTS, 100, "{\"trigger\": \"machine_output\", \"count\": true, \"conditions\": []}"),
                 quest("arffornia:workshop/test_missing_mod", 1, "{\"trigger\": \"item_crafted\", \"item\": \"not_installed:gear\"}")) + "]}"));
     }
 
@@ -198,7 +214,7 @@ public final class QuestGameTests {
         List<String> shown = Quests.open(player).stream().map(QuestDef::id).toList();
         craftClocks(player, 1);
 
-        helper.assertTrue(shown.equals(List.of(COGS, ADVANCEMENT, PIPES, WHEAT)), "nothing unreadable, locked or from a missing mod, got " + shown);
+        helper.assertTrue(shown.equals(List.of(COGS, ADVANCEMENT, PIPES, WHEAT, PARTS, "arffornia:workshop/test_many_apples", "arffornia:workshop/test_few_apples", EGGS, MORE_PARTS)), "nothing unreadable, locked or from a missing mod, got " + shown);
         helper.assertTrue(reports(player).isEmpty(), "and none of those is finished by accident, got " + reports(player));
         helper.assertTrue(Quests.open(player).stream().filter(quest -> quest.id().equals(COGS)).mapToLong(quest -> Quests.progress(player, quest)).sum() == 1,
                 "the others still count");
@@ -398,6 +414,190 @@ public final class QuestGameTests {
                 "the clocks are proposed, got " + NextSteps.of(player));
         leaveServer(player);
         helper.succeed();
+    }
+
+    /** A new explorer saw "6 biomes", "30 biomes" and "45 biomes", and none of the easy quests beside them. */
+    @GameTest(template = "platform", batch = BATCH)
+    public static void theSameThingToDoIsProposedOnceWithItsNearestTarget(GameTestHelper helper) {
+        ServerPlayer player = onWorkshopPath(helper);
+        TriggerBus.fire(player, TriggerEvent.of("machine_output", Map.of("machine", "arffornia:smelter")).withAmount(5));
+
+        List<String> proposed = Quests.next(player).stream().map(QuestDef::id).toList();
+        long further = Quests.open(player).stream().filter(quest -> quest.id().equals(MORE_PARTS)).mapToLong(quest -> Quests.progress(player, quest)).sum();
+
+        helper.assertTrue(proposed.size() == 3 && proposed.getFirst().equals(PARTS) && !proposed.contains(MORE_PARTS), "the nearest one and two other quests, got " + proposed);
+        helper.assertTrue(further == 5, "the further one still counts, got " + further);
+        leaveServer(player);
+        helper.succeed();
+    }
+
+    private static List<String> proposed(ServerPlayer player) {
+        return Quests.next(player).stream().map(QuestDef::id).toList();
+    }
+
+    private static String missing(ServerPlayer player, String quest) {
+        return Quests.catalogue().quests().stream().filter(def -> def.id().equals(quest)).findFirst().flatMap(def -> Quests.missing(player, def))
+                .map(Component::getString).orElse("");
+    }
+
+    @GameTest(template = "platform", batch = BATCH)
+    public static void ofTwoTargetsNotStartedTheSmallerIsProposed(GameTestHelper helper) {
+        ServerPlayer player = onWorkshopPath(helper);
+        List<String> easy = List.of(COGS, ADVANCEMENT, PIPES, WHEAT);
+        AchievementState done = player.getData(ModAttachments.QUESTS);
+        for (String quest : easy) {
+            done = done.withUnlock(quest, QuestDef.DONE, 1L);
+        }
+        player.setData(ModAttachments.QUESTS, done);
+
+        List<String> proposed = proposed(player);
+
+        helper.assertTrue(proposed.contains("arffornia:workshop/test_few_apples") && !proposed.contains("arffornia:workshop/test_many_apples"), "8 apples, not 32, got " + proposed);
+        leaveServer(player);
+        helper.succeed();
+    }
+
+    /** "First batch" stood before "Alloy run" for a player without any machine. */
+    @GameTest(template = "platform", batch = BATCH)
+    public static void aQuestThatNeedsAMachineComesAfterTheOthersAndSaysSo(GameTestHelper helper) {
+        ServerPlayer player = onWorkshopPath(helper);
+        List<String> without = proposed(player);
+        String said = missing(player, PARTS);
+        player.awardStat(Stats.ITEM_USED.get(ModBlocks.SMELTER_CONTROLLER.get().asItem()));
+
+        helper.assertTrue(!without.contains(PARTS), "three quests can be done without a machine, got " + without);
+        helper.assertTrue(!said.isEmpty(), "the machine is named");
+        helper.assertTrue(missing(player, PARTS).isEmpty(), "nothing is missing once a Smelter stands");
+        leaveServer(player);
+        helper.succeed();
+    }
+
+    @GameTest(template = "platform", batch = BATCH)
+    public static void aQuestThatWaitsForAGoalIsShownLastWithTheNameOfTheGoal(GameTestHelper helper) {
+        ServerPlayer player = onWorkshopPath(helper);
+        AchievementState done = player.getData(ModAttachments.QUESTS);
+        for (QuestDef quest : Quests.open(player)) {
+            if (!quest.id().equals(COGS)) {
+                done = done.withUnlock(quest.id(), QuestDef.DONE, 1L);
+            }
+        }
+        player.setData(ModAttachments.QUESTS, done);
+        String goal = ProgressionModels.current(player.server).titleOf("tutorial/first_power", "en_us");
+
+        List<String> before = proposed(player);
+        PathMeeting.open(player);
+        List<ClientboundPathsPacket.Quest> shown = PathMeetingGameTests.shown(player).flatMap(ClientboundPathsPacket::standing).orElseThrow().quests();
+        Progressions.recordCompletedKey(player.server, Progressions.activeProgressionOf(player), "tutorial/first_power");
+
+        helper.assertTrue(before.getFirst().equals(COGS) && before.contains(WHEEL), "what can be done first, then the one that waits, got " + before);
+        helper.assertTrue(shown.getFirst().missing().isEmpty() && shown.getLast().missing().map(Component::getString).orElse("").contains(goal), "the goal is named, got " + shown);
+        helper.assertTrue(missing(player, WHEEL).isEmpty(), "nothing is missing once the goal is done");
+        leaveServer(player);
+        helper.succeed();
+    }
+
+    @GameTest(template = "platform", batch = BATCH)
+    public static void aQuestThatWaitsDoesNotHideTheSameThingThatCanBeDone(GameTestHelper helper) {
+        ServerPlayer player = onWorkshopPath(helper);
+        AchievementState done = player.getData(ModAttachments.QUESTS);
+        for (QuestDef quest : Quests.open(player)) {
+            if (!quest.id().equals(EGGS)) {
+                done = done.withUnlock(quest.id(), QuestDef.DONE, 1L);
+            }
+        }
+        player.setData(ModAttachments.QUESTS, done);
+
+        List<String> proposed = proposed(player);
+
+        helper.assertTrue(proposed.equals(List.of(EGGS, WHEEL)), "32 eggs can be done, 8 eggs wait for a goal, got " + proposed);
+        leaveServer(player);
+        helper.succeed();
+    }
+
+    @GameTest(template = "platform", batch = BATCH, timeoutTicks = 200)
+    public static void aChoiceReadWithThePathsAskedMeanwhileStaysOnScreen(GameTestHelper helper) {
+        ServerPlayer player = playerOn(helper);
+
+        helper.startSequence()
+                .thenIdle(5)
+                .thenExecute(() -> {
+                    PathMeeting.forget(player.getUUID());
+                    CompletableFuture<Void> read = website().delayMeetingOf(player.getUUID());
+                    PathMeeting.choose(player, "workshop");
+                    helper.runAfterDelay(5, () -> PathMeeting.open(player));
+                    helper.runAfterDelay(10, () -> read.complete(null));
+                })
+                .thenIdle(30)
+                .thenExecute(() -> {
+                    Optional<ClientboundPathsPacket.Status> last = PathMeetingGameTests.shown(player).map(ClientboundPathsPacket::status);
+                    helper.assertTrue(last.equals(Optional.of(ClientboundPathsPacket.Status.CHOSEN)), "the choice is what they read, got " + last);
+                    leaveServer(player);
+                })
+                .thenSucceed();
+    }
+
+    @GameTest(template = "platform", batch = BATCH)
+    public static void theScreenOffersTheKitOnlyWhileItWaits(GameTestHelper helper) {
+        ServerPlayer player = onWorkshopPath(helper);
+        AtomicBoolean waits = new AtomicBoolean(true);
+        PathMeeting.askKitWith(asked -> CompletableFuture.completedFuture(waits.get() && asked.equals(player.getUUID())));
+
+        PathMeeting.open(player);
+        boolean before = PathMeetingGameTests.shown(player).flatMap(ClientboundPathsPacket::standing).orElseThrow().kitWaits();
+        waits.set(false);
+        PathMeeting.open(player);
+        boolean after = PathMeetingGameTests.shown(player).flatMap(ClientboundPathsPacket::standing).orElseThrow().kitWaits();
+        PathMeeting.askKitWith(asked -> CompletableFuture.completedFuture(false));
+
+        helper.assertTrue(before && !after, "offered while it waits, gone once taken, got " + before + " then " + after);
+        leaveServer(player);
+        helper.succeed();
+    }
+
+    /** Escape, then "My path" again while the choice is on its way: the choice is what the player must read. */
+    @GameTest(template = "platform", batch = BATCH, timeoutTicks = 200)
+    public static void aChoiceAnsweredAfterThePathsWereAskedAgainStaysOnScreen(GameTestHelper helper) {
+        ServerPlayer player = playerOn(helper);
+        CompletableFuture<Void> answer = website().delayChoiceOf(player.getUUID());
+        PathMeeting.choose(player, "workshop");
+        PathMeeting.open(player);
+
+        helper.startSequence()
+                .thenIdle(3)
+                .thenExecute(() -> answer.complete(null))
+                .thenWaitUntil(() -> helper.assertTrue(PathMeetingGameTests.shown(player).map(ClientboundPathsPacket::status).equals(Optional.of(ClientboundPathsPacket.Status.CHOSEN)), "chosen"))
+                .thenIdle(45)
+                .thenExecute(() -> {
+                    ClientboundPathsPacket.Status last = PathMeetingGameTests.shown(player).orElseThrow().status();
+                    helper.assertTrue(last == ClientboundPathsPacket.Status.CHOSEN, "still chosen, got " + last);
+                    leaveServer(player);
+                })
+                .thenSucceed();
+    }
+
+    @GameTest(template = "platform", batch = BATCH, timeoutTicks = 200)
+    public static void aFrozenWebsiteStillLetsThePlayerReadTheirQuests(GameTestHelper helper) {
+        ServerPlayer player = onWorkshopPath(helper);
+        PathMeeting.forget(player.getUUID());
+        CompletableFuture<Void> answer = website().delayMeetingOf(player.getUUID());
+
+        PathMeeting.open(player);
+
+        helper.startSequence()
+                .thenWaitUntil(() -> helper.assertTrue(PathMeetingGameTests.shown(player).isPresent(), "the screen opens without the website"))
+                .thenExecute(() -> {
+                    ClientboundPathsPacket shown = PathMeetingGameTests.shown(player).orElseThrow();
+                    helper.assertTrue(shown.status() == ClientboundPathsPacket.Status.UNAVAILABLE, "says the website is silent, got " + shown.status());
+                    helper.assertTrue(shown.standing().filter(mine -> !mine.quests().isEmpty()).isPresent(), "with the quests the game remembers");
+                    answer.complete(null);
+                })
+                .thenIdle(3)
+                .thenExecute(() -> {
+                    helper.assertTrue(PathMeetingGameTests.shown(player).orElseThrow().status() == ClientboundPathsPacket.Status.UNAVAILABLE,
+                            "a late answer does not open the screen again");
+                    leaveServer(player);
+                })
+                .thenSucceed();
     }
 
     @GameTest(template = "platform", batch = BATCH)

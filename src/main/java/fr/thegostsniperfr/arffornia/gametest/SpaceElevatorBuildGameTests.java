@@ -586,7 +586,7 @@ public final class SpaceElevatorBuildGameTests {
     }
 
 
-    private static SpaceElevatorMenu openMenu(FakePlayer player, SpaceElevatorBlockEntity elevator) {
+    static SpaceElevatorMenu openMenu(FakePlayer player, SpaceElevatorBlockEntity elevator) {
         SpaceElevatorMenu menu = new SpaceElevatorMenu(1, player.getInventory(), elevator);
         player.containerMenu = menu; // FakePlayer.openMenu is a no-op
         return menu;

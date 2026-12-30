@@ -76,6 +76,10 @@ requiredMods=["craftingtweaks"]
 
 # Mekanism QIO crafting windows and the Integrated Terminals crafting tab hold the milestone lock.
 [[mixins]]
+config="${mod_id}.arsnouveau.mixins.json"
+requiredMods=["ars_nouveau"]
+
+[[mixins]]
 config="${mod_id}.mekanism.mixins.json"
 requiredMods=["mekanism"]
 
@@ -87,6 +91,11 @@ requiredMods=["integratedterminals"]
 [[mixins]]
 config="${mod_id}.pneumaticcraft.mixins.json"
 requiredMods=["pneumaticcraft"]
+
+# Create moves and breaks blocks without any player event: claims are checked there.
+[[mixins]]
+config="${mod_id}.create.mixins.json"
+requiredMods=["create"]
 
 # A dependency - use the . to indicate dependency for a specific modid. Dependencies are optional.
 [[dependencies.${mod_id}]] #optional

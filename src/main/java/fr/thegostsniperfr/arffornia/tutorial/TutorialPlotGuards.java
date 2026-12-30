@@ -209,9 +209,15 @@ public final class TutorialPlotGuards {
     @SubscribeEvent(priority = EventPriority.HIGHEST)
     public static void onRespawn(PlayerEvent.PlayerRespawnEvent event) {
         if (event.getEntity() instanceof ServerPlayer player && player.getData(ModAttachments.TUTORIALS).savedInventory().isPresent()) {
-            if (!Tutorials.leave(player, TutorialHooks.LeaveReason.LEAVE)) {
+            if (Tutorials.sessionOf(player.getUUID()).filter(session -> session.def().space().isInstanced()).isPresent()) {
+                Tutorials.leave(player, TutorialHooks.LeaveReason.LEAVE);
+            }
+            // Out of the room already, maybe with a tutorial of the world begun since: the save still waits.
+            if (player.getData(ModAttachments.TUTORIALS).savedInventory().isPresent()) {
                 PlotAllocator.restore(player, true);
             }
+            // A respawn is no change of dimension for the game.
+            TutorialFriends.cameHome(player);
         }
     }
 }

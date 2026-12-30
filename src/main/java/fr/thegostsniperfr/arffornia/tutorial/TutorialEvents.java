@@ -77,6 +77,13 @@ public final class TutorialEvents {
         }
     }
 
+    @SubscribeEvent
+    public static void onChangedDimension(PlayerEvent.PlayerChangedDimensionEvent event) {
+        if (event.getEntity() instanceof ServerPlayer player && TutorialDimension.LEVEL.equals(event.getFrom())) {
+            TutorialFriends.cameHome(player);
+        }
+    }
+
     @SubscribeEvent(priority = EventPriority.HIGHEST)
     public static void onLogout(PlayerEvent.PlayerLoggedOutEvent event) {
         if (event.getEntity() instanceof ServerPlayer player) {

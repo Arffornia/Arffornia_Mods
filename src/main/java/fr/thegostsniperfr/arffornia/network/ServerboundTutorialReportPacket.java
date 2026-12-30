@@ -35,10 +35,14 @@ public record ServerboundTutorialReportPacket(String trigger, String screen) imp
         return type != null && type.source() == TutorialFormat.Source.CLIENT && SCREEN_ID.matcher(screen).matches();
     }
 
+    static boolean counts(String trigger, boolean isInTutorial) {
+        return isInTutorial || "pause_menu_closed".equals(trigger);
+    }
+
     public static void handle(ServerboundTutorialReportPacket packet, IPayloadContext context) {
         context.enqueueWork(() -> {
             if (!(context.player() instanceof ServerPlayer player) || !valid(packet.trigger(), packet.screen())
-                    || Tutorials.sessionOf(player.getUUID()).isEmpty() && !"pause_menu_closed".equals(packet.trigger()) || !ServerPayloadChecks.allowRequest(player, "tutorial_report", 100)) {
+                    || !counts(packet.trigger(), Tutorials.sessionOf(player.getUUID()).isPresent()) || !ServerPayloadChecks.allowRequest(player, "tutorial_report", 100)) {
                 return;
             }
             if ("cinematic_done".equals(packet.trigger())) {

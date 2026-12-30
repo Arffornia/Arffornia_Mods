@@ -16,6 +16,7 @@ import fr.thegostsniperfr.arffornia.progression.ProgressionModel;
 import fr.thegostsniperfr.arffornia.progression.ProgressionModels;
 import fr.thegostsniperfr.arffornia.progression.ProgressionSnapshot;
 import fr.thegostsniperfr.arffornia.progression.Progressions;
+import fr.thegostsniperfr.arffornia.network.ClientboundTutorialActionPacket;
 import fr.thegostsniperfr.arffornia.network.ServerboundTutorialRequestPacket;
 import fr.thegostsniperfr.arffornia.tutorial.SandboxMilestones;
 import fr.thegostsniperfr.arffornia.tutorial.TutorialBot;
@@ -435,10 +436,11 @@ public final class TutorialContentGameTests {
         Tutorials.clientReport(player, TriggerEvent.of("pause_menu_closed"));
         Tutorials.clientReport(player, TriggerEvent.of("pause_menu_closed"));
 
-        List<String> log = player.getData(ModAttachments.TUTORIALS).tipsLog();
+        boolean isSeen = player.getData(ModAttachments.TUTORIALS).tipSeen(tip("settings"));
+        long toasts = ClientPackets.sentTo(player, ClientboundTutorialActionPacket.class).count();
         leaveServer(player);
         helper.assertTrue(!wasEarly, "another screen says nothing about the settings");
-        helper.assertTrue(log.equals(List.of(tip("settings"))), "the settings tip once, got " + log);
+        helper.assertTrue(isSeen && toasts == 1, "the settings tip once, seen " + isSeen + ", toasts sent " + toasts);
         helper.succeed();
     }
 

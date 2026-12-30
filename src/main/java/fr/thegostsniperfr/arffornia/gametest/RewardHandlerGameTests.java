@@ -403,6 +403,22 @@ public final class RewardHandlerGameTests {
         }));
     }
 
+    /** The tip shows once: it waits for a click on the command that can work. */
+    @GameTest(template = "platform", timeoutTicks = 100)
+    public static void aFullInventoryKeepsTheRewardsTipForLater(GameTestHelper helper) {
+        ServerPlayer player = player(helper);
+        fill(player, 36);
+        ScriptedClient client = new ScriptedClient();
+        client.pending.add(new RewardsClient.PendingResult.Found(List.of(keys(GameTestIds.next(), 1))));
+        RewardHandler handler = new RewardHandler(client, helper.getLevel().getServer(), uuid -> player);
+
+        handler.onPlayerJoined(player).whenComplete((ignored, error) -> helper.getLevel().getServer().execute(() -> {
+            helper.assertTrue(error == null, "join flow failed: " + error);
+            helper.assertTrue(!player.getData(ModAttachments.TUTORIALS).tipSeen("arffornia:field_guide/rewards"), "no tip while there is no room");
+            helper.succeed();
+        }));
+    }
+
     /** One attempt, then {@code assertions} on the server thread. */
     private static void claimOnce(GameTestHelper helper, ServerPlayer player, ScriptedClient client, Runnable assertions) {
         new RewardHandler(client, helper.getLevel().getServer(), uuid -> player).claimRewardsForPlayer(player)

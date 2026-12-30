@@ -20,4 +20,17 @@ class ServerboundTutorialReportPacketTest {
     void clientReport_isAcceptedOnlyForClientTriggersAndPlainScreenIds(String trigger, String screen, boolean accepted) {
         assertEquals(accepted, ServerboundTutorialReportPacket.valid(trigger, screen));
     }
+
+    @ParameterizedTest(name = "{0}, in a tutorial {1} -> {2}")
+    @CsvSource({
+            "pause_menu_closed, false, true",
+            "pause_menu_closed, true, true",
+            "screen_opened, true, true",
+            "screen_opened, false, false",
+            "cinematic_done, false, false",
+            "confirm, false, false"
+    })
+    void clientReport_countsOutsideATutorialOnlyForThePauseMenu(String trigger, boolean isInTutorial, boolean counts) {
+        assertEquals(counts, ServerboundTutorialReportPacket.counts(trigger, isInTutorial));
+    }
 }

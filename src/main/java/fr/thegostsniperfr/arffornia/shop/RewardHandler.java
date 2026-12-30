@@ -187,8 +187,6 @@ public class RewardHandler {
         } else if (outcome.othersWaiting()) {
             player.sendSystemMessage(Component.translatable("chat.arffornia.rewards.pending").withStyle(ChatFormatting.GREEN));
             player.sendSystemMessage(Component.translatable("chat.arffornia.rewards.claim_hint", claimCommand()).withStyle(ChatFormatting.YELLOW));
-        }
-        if (outcome.slotsToFree() > 0 || outcome.othersWaiting()) {
             TriggerBus.fire(player, TriggerEvent.of("reward_waiting"));
         }
 
